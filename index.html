@@ -2,1095 +2,3815 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" id="metaThemeColor" content="#000000" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PocketAMOLED</title>
+
+  <!-- PWA & Mobile Meta (all paths relative for GitHub Pages subfolders) -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" id="themeColorMeta" content="#000000" />
+  <meta name="background-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PocketAMOLED</title>
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-title" content="PocketAMOLED" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='rgba(255,255,255,0.14)' stroke-width='28'/%3E%3Cpath d='M256 92 A164 164 0 1 1 114 338' fill='none' stroke='%2334d399' stroke-width='28' stroke-linecap='round'/%3E%3Ctext x='256' y='278' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='76' font-weight='700' fill='%23ffffff'%3E%E2%82%A8%3C/text%3E%3C/svg%3E" />
+
+  <!-- Pre-paint theme bootstrap (private-browsing safe, prevents flash) -->
+  <script>
+    (function () {
+      try {
+        var saved = window.localStorage.getItem('pocketamoled_theme_v1');
+        var theme = saved === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f6f9' : '#000000');
+      } catch (e) {}
+    })();
+  </script>
+
   <style>
-    :root {
-      /* 8-point grid tokens */
-      --s-1: 8px;
-      --s-2: 16px;
-      --s-3: 24px;
-      --s-4: 32px;
-      --s-5: 40px;
-      --s-6: 48px;
-      --r-card: 24px;
-      --r-pill: 999px;
+    /* =========================================================
+       NIGHT MODE TOKENS (DEFAULT: PURE #000000 AMOLED)
+    ========================================================= */
+    :root,
+    :root[data-theme="dark"] {
+      color-scheme: dark;
 
-      /* Semantic accent tokens */
-      --ok: #34d399;
-      --warn: #f59e0b;
-      --danger: #f43f5e;
-      --needs: #38bdf8;
-      --wants: #a78bfa;
-      --savings: #34d399;
-      --others: #94a3b8;
+      --bg-canvas: #000000;
+      --bg-elevated: rgba(12, 12, 15, 0.96);
+      --bg-modal: rgba(16, 16, 20, 0.94);
+      --backdrop-scrim: rgba(0, 0, 0, 0.78);
+      --backdrop-scrim-strong: rgba(0, 0, 0, 0.84);
+
+      --glass-bg: rgba(255, 255, 255, 0.06);
+      --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+      --glass-bg-strong: rgba(255, 255, 255, 0.08);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-border-strong: rgba(255, 255, 255, 0.18);
+      --divider-color: rgba(255, 255, 255, 0.08);
+      --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --glass-shadow: var(--rim-highlight), 0 16px 40px rgba(0, 0, 0, 0.64);
+
+      --text-primary: #f8fafc;
+      --text-secondary: rgba(248, 250, 252, 0.66);
+      --text-muted: rgba(248, 250, 252, 0.44);
+
+      /* Accent Bars & Readable Text Tokens */
+      --accent-needs: #38bdf8;
+      --accent-needs-text: #7dd3fc;
+      --accent-wants: #c084fc;
+      --accent-savings: #34d399;
+      --accent-savings-text: #6ee7b7;
+      --accent-others: #94a3b8;
+      --accent-leak: #f59e0b;
+      --accent-leak-text: #fcd34d;
+      --accent-danger: #fb7185;
+      --accent-danger-text: #fda4af;
+
+      /* Ambient Hero Palettes (Night) */
+      --ambient-safe-glow: rgba(52, 211, 153, 0.16);
+      --ambient-safe-slate: rgba(148, 163, 184, 0.12);
+      --ambient-safe-accent: #34d399;
+      --ambient-safe-halo: rgba(52, 211, 153, 0.28);
+
+      --ambient-amber-glow: rgba(245, 158, 11, 0.22);
+      --ambient-amber-slate: rgba(180, 83, 9, 0.10);
+      --ambient-amber-accent: #f59e0b;
+      --ambient-amber-halo: rgba(245, 158, 11, 0.30);
+
+      --ambient-crimson-glow: rgba(225, 29, 72, 0.24);
+      --ambient-crimson-slate: rgba(136, 19, 55, 0.12);
+      --ambient-crimson-accent: #fb7185;
+      --ambient-crimson-halo: rgba(244, 63, 94, 0.34);
+
+      /* Active ambient defaults */
+      --ambient-glow: var(--ambient-safe-glow);
+      --ambient-slate: var(--ambient-safe-slate);
+      --ambient-accent: var(--ambient-safe-accent);
+      --ambient-halo: var(--ambient-safe-halo);
+
+      /* Horizon SVG */
+      --pace-track-stroke: rgba(255, 255, 255, 0.14);
+      --pace-target-stroke: rgba(255, 255, 255, 0.56);
+      --pace-now-stroke: #ffffff;
+
+      /* Status Pill */
+      --pill-safe-bg: rgba(52, 211, 153, 0.10);
+      --pill-safe-border: rgba(52, 211, 153, 0.30);
+      --pill-safe-fg: #a7f3d0;
+      --pill-warn-bg: rgba(245, 158, 11, 0.16);
+      --pill-warn-border: rgba(245, 158, 11, 0.42);
+      --pill-warn-fg: #fde68a;
+      --pill-danger-bg: rgba(225, 29, 72, 0.20);
+      --pill-danger-border: rgba(251, 113, 133, 0.50);
+      --pill-danger-fg: #fecdd3;
+
+      /* Storage Notice */
+      --notice-bg: rgba(148, 163, 184, 0.10);
+      --notice-border: rgba(148, 163, 184, 0.26);
+      --notice-fg: #cbd5e1;
+
+      /* Cap Alert Banners */
+      --alert-amber-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(245, 158, 11, 0.06));
+      --alert-amber-border: rgba(245, 158, 11, 0.40);
+      --alert-amber-fg: #fde68a;
+      --alert-amber-icon-bg: rgba(245, 158, 11, 0.24);
+      --alert-amber-icon-fg: #fcd34d;
+
+      --alert-red-bg: linear-gradient(135deg, rgba(225, 29, 72, 0.22), rgba(251, 113, 133, 0.08));
+      --alert-red-border: rgba(251, 113, 133, 0.60);
+      --alert-red-fg: #ffe4e6;
+      --alert-red-icon-bg: rgba(251, 113, 133, 0.28);
+      --alert-red-icon-fg: #fda4af;
+
+      /* Switch */
+      --switch-track: rgba(255, 255, 255, 0.14);
+      --switch-border: rgba(255, 255, 255, 0.18);
+      --switch-thumb: #ffffff;
+      --switch-thumb-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      --switch-on-bg: rgba(52, 211, 153, 0.30);
+      --switch-on-border: rgba(52, 211, 153, 0.65);
+
+      /* Borrowed Leak Card */
+      --leak-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.10), rgba(255, 255, 255, 0.05));
+      --leak-border: rgba(245, 158, 11, 0.28);
+      --leak-active-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(225, 29, 72, 0.12));
+      --leak-active-border: rgba(251, 113, 133, 0.44);
+      --leak-btn-bg: rgba(245, 158, 11, 0.18);
+      --leak-btn-border: rgba(251, 191, 36, 0.40);
+      --leak-btn-fg: #fef3c7;
+      --leak-reminder-bg: rgba(225, 29, 72, 0.14);
+      --leak-reminder-border: rgba(251, 113, 133, 0.32);
+      --leak-reminder-fg: #fecdd3;
+      --leak-badge-ok-bg: rgba(52, 211, 153, 0.14);
+      --leak-badge-ok-border: rgba(52, 211, 153, 0.28);
+      --leak-badge-ok-fg: #6ee7b7;
+      --leak-badge-warn-bg: rgba(225, 29, 72, 0.20);
+      --leak-badge-warn-border: rgba(251, 113, 133, 0.36);
+      --leak-badge-warn-fg: #fda4af;
+
+      /* Buckets & Activity */
+      --track-bg: rgba(255, 255, 255, 0.08);
+      --track-border: rgba(255, 255, 255, 0.06);
+      --tx-swipe-bg: rgba(225, 29, 72, 0.24);
+      --tx-delete-fg: #fecdd3;
+      --tx-row-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.05)), #000000;
+      --tx-del-hover-bg: rgba(225, 29, 72, 0.16);
+      --tx-del-hover-border: rgba(251, 113, 133, 0.36);
+      --tx-del-hover-fg: #fda4af;
+
+      /* Category Pills */
+      --cat-needs-bg: rgba(56, 189, 248, 0.16);
+      --cat-needs-fg: #7dd3fc;
+      --cat-needs-border: rgba(56, 189, 248, 0.28);
+      --cat-wants-bg: rgba(192, 132, 252, 0.16);
+      --cat-wants-fg: #d8b4fe;
+      --cat-wants-border: rgba(192, 132, 252, 0.28);
+      --cat-savings-bg: rgba(52, 211, 153, 0.16);
+      --cat-savings-fg: #6ee7b7;
+      --cat-savings-border: rgba(52, 211, 153, 0.28);
+      --cat-borrowed-bg: rgba(245, 158, 11, 0.18);
+      --cat-borrowed-fg: #fcd34d;
+      --cat-borrowed-border: rgba(245, 158, 11, 0.34);
+      --cat-others-bg: rgba(148, 163, 184, 0.16);
+      --cat-others-fg: #cbd5e1;
+      --cat-others-border: rgba(148, 163, 184, 0.26);
+
+      /* Inputs & Controls */
+      --input-bg: rgba(0, 0, 0, 0.48);
+      --btn-primary-bg: #ffffff;
+      --btn-primary-fg: #000000;
+      --btn-danger-bg: rgba(225, 29, 72, 0.14);
+      --btn-danger-border: rgba(251, 113, 133, 0.38);
+      --btn-danger-fg: #fda4af;
+      --btn-danger-confirm-bg: rgba(225, 29, 72, 0.36);
+      --btn-danger-confirm-fg: #ffffff;
+
+      /* Buffer Preview */
+      --buffer-bg: rgba(52, 211, 153, 0.10);
+      --buffer-border: rgba(52, 211, 153, 0.26);
+
+      /* Command Dock & Toasts */
+      --dock-fade: linear-gradient(to top, #000000 68%, rgba(0, 0, 0, 0));
+      --cmd-bg: rgba(255, 255, 255, 0.08);
+      --cmd-shadow: var(--rim-highlight), 0 16px 40px rgba(0, 0, 0, 0.85);
+      --mic-bg: radial-gradient(circle at 30% 30%, rgba(52, 211, 153, 0.32), rgba(52, 211, 153, 0.10));
+      --mic-border: rgba(52, 211, 153, 0.44);
+      --mic-fg: #d1fae5;
+      --mic-glow: rgba(52, 211, 153, 0.24);
+      --toast-bg: rgba(18, 18, 22, 0.90);
+      --toast-undo-bg: rgba(255, 255, 255, 0.12);
+      --toast-undo-fg: #ffffff;
+      --hint-bg: rgba(225, 29, 72, 0.18);
+      --hint-border: rgba(251, 113, 133, 0.42);
+      --hint-fg: #fecdd3;
+      --hint-ok-bg: rgba(52, 211, 153, 0.16);
+      --hint-ok-border: rgba(52, 211, 153, 0.44);
+      --hint-ok-fg: #a7f3d0;
+      --handle-bg: rgba(255, 255, 255, 0.24);
+
+      /* 8-point grid radii */
+      --radius-inner: 16px;
+      --radius-card: 24px;
+      --radius-sheet: 32px;
+      --radius-pill: 999px;
+
+      /* 5-role disciplined type scale */
+      --type-hero: 44px;
+      --type-title: 20px;
+      --type-telemetry: 16px;
+      --type-body: 14px;
+      --type-micro: 12px;
+
+      --blur: blur(24px);
+      --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Night Mode: Pure AMOLED #000000 */
-    [data-theme="dark"] {
-      --bg: #000000;
-      --surface: rgba(255, 255, 255, 0.06);
-      --surface-strong: rgba(255, 255, 255, 0.10);
-      --surface-solid: #0f1115;
-      --border: rgba(255, 255, 255, 0.12);
-      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      --text: #f8fafc;
-      --text-muted: rgba(248, 250, 252, 0.56);
-      --track: rgba(255, 255, 255, 0.10);
-      --shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
-      --glow-safe: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.20), rgba(14, 165, 233, 0.08) 45%, transparent 75%);
-      --glow-warn: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.06) 48%, transparent 78%);
-      --glow-danger: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.26), rgba(244, 63, 94, 0.08) 48%, transparent 78%);
-      --cmd-bg: rgba(14, 16, 20, 0.82);
-    }
+    /* =========================================================
+       LIGHT MODE TOKENS (CRISP DAYLIGHT GLASS)
+    ========================================================= */
+    :root[data-theme="light"] {
+      color-scheme: light;
 
-    /* Light Mode: Crisp Frosted Daylight */
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --surface: rgba(255, 255, 255, 0.72);
-      --surface-strong: rgba(255, 255, 255, 0.92);
-      --surface-solid: #ffffff;
-      --border: rgba(15, 23, 42, 0.10);
-      --rim: inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      --text: #0f172a;
-      --text-muted: rgba(15, 23, 42, 0.58);
-      --track: rgba(15, 23, 42, 0.09);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
-      --glow-safe: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.10) 48%, transparent 78%);
-      --glow-warn: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.22), rgba(251, 191, 36, 0.08) 48%, transparent 78%);
-      --glow-danger: radial-gradient(circle at 50% 0%, rgba(244, 63, 94, 0.20), rgba(251, 113, 133, 0.08) 48%, transparent 78%);
-      --cmd-bg: rgba(255, 255, 255, 0.84);
+      --bg-canvas: #f4f6f9;
+      --bg-elevated: rgba(255, 255, 255, 0.96);
+      --bg-modal: rgba(255, 255, 255, 0.96);
+      --backdrop-scrim: rgba(15, 23, 42, 0.36);
+      --backdrop-scrim-strong: rgba(15, 23, 42, 0.48);
+
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-subtle: rgba(15, 23, 42, 0.04);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(15, 23, 42, 0.09);
+      --glass-border-strong: rgba(15, 23, 42, 0.14);
+      --divider-color: rgba(15, 23, 42, 0.08);
+      --rim-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      --glass-shadow: var(--rim-highlight), 0 12px 32px rgba(15, 23, 42, 0.07);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-needs: #0284c7;
+      --accent-needs-text: #0369a1;
+      --accent-wants: #9333ea;
+      --accent-savings: #059669;
+      --accent-savings-text: #047857;
+      --accent-others: #64748b;
+      --accent-leak: #d97706;
+      --accent-leak-text: #b45309;
+      --accent-danger: #e11d48;
+      --accent-danger-text: #be123c;
+
+      /* Ambient Hero Palettes (Light) */
+      --ambient-safe-glow: rgba(16, 185, 129, 0.16);
+      --ambient-safe-slate: rgba(148, 163, 184, 0.18);
+      --ambient-safe-accent: #059669;
+      --ambient-safe-halo: rgba(5, 150, 105, 0.24);
+
+      --ambient-amber-glow: rgba(245, 158, 11, 0.20);
+      --ambient-amber-slate: rgba(217, 119, 6, 0.10);
+      --ambient-amber-accent: #d97706;
+      --ambient-amber-halo: rgba(217, 119, 6, 0.26);
+
+      --ambient-crimson-glow: rgba(225, 29, 72, 0.18);
+      --ambient-crimson-slate: rgba(244, 63, 94, 0.10);
+      --ambient-crimson-accent: #e11d48;
+      --ambient-crimson-halo: rgba(225, 29, 72, 0.26);
+
+      /* Horizon SVG */
+      --pace-track-stroke: rgba(15, 23, 42, 0.14);
+      --pace-target-stroke: rgba(15, 23, 42, 0.48);
+      --pace-now-stroke: #ffffff;
+
+      /* Status Pill */
+      --pill-safe-bg: rgba(16, 185, 129, 0.12);
+      --pill-safe-border: rgba(5, 150, 105, 0.28);
+      --pill-safe-fg: #047857;
+      --pill-warn-bg: rgba(245, 158, 11, 0.14);
+      --pill-warn-border: rgba(217, 119, 6, 0.34);
+      --pill-warn-fg: #b45309;
+      --pill-danger-bg: rgba(225, 29, 72, 0.12);
+      --pill-danger-border: rgba(225, 29, 72, 0.34);
+      --pill-danger-fg: #be123c;
+
+      /* Storage Notice */
+      --notice-bg: rgba(100, 116, 139, 0.10);
+      --notice-border: rgba(100, 116, 139, 0.24);
+      --notice-fg: #334155;
+
+      /* Cap Alert Banners */
+      --alert-amber-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.92), rgba(255, 251, 235, 0.85));
+      --alert-amber-border: rgba(217, 119, 6, 0.36);
+      --alert-amber-fg: #92400e;
+      --alert-amber-icon-bg: rgba(245, 158, 11, 0.24);
+      --alert-amber-icon-fg: #b45309;
+
+      --alert-red-bg: linear-gradient(135deg, rgba(255, 228, 230, 0.94), rgba(255, 241, 242, 0.86));
+      --alert-red-border: rgba(225, 29, 72, 0.42);
+      --alert-red-fg: #9f1239;
+      --alert-red-icon-bg: rgba(225, 29, 72, 0.18);
+      --alert-red-icon-fg: #be123c;
+
+      /* Switch */
+      --switch-track: rgba(15, 23, 42, 0.14);
+      --switch-border: rgba(15, 23, 42, 0.12);
+      --switch-thumb: #ffffff;
+      --switch-thumb-shadow: 0 2px 4px rgba(15, 23, 42, 0.20);
+      --switch-on-bg: rgba(16, 185, 129, 0.28);
+      --switch-on-border: rgba(5, 150, 105, 0.56);
+
+      /* Borrowed Leak Card */
+      --leak-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.72), rgba(255, 255, 255, 0.86));
+      --leak-border: rgba(217, 119, 6, 0.28);
+      --leak-active-bg: linear-gradient(135deg, rgba(254, 243, 199, 0.84), rgba(255, 228, 230, 0.76));
+      --leak-active-border: rgba(225, 29, 72, 0.34);
+      --leak-btn-bg: rgba(245, 158, 11, 0.16);
+      --leak-btn-border: rgba(217, 119, 6, 0.36);
+      --leak-btn-fg: #92400e;
+      --leak-reminder-bg: rgba(225, 29, 72, 0.10);
+      --leak-reminder-border: rgba(225, 29, 72, 0.26);
+      --leak-reminder-fg: #9f1239;
+      --leak-badge-ok-bg: rgba(16, 185, 129, 0.12);
+      --leak-badge-ok-border: rgba(5, 150, 105, 0.26);
+      --leak-badge-ok-fg: #047857;
+      --leak-badge-warn-bg: rgba(225, 29, 72, 0.12);
+      --leak-badge-warn-border: rgba(225, 29, 72, 0.28);
+      --leak-badge-warn-fg: #be123c;
+
+      /* Buckets & Activity */
+      --track-bg: rgba(15, 23, 42, 0.08);
+      --track-border: rgba(15, 23, 42, 0.05);
+      --tx-swipe-bg: rgba(225, 29, 72, 0.16);
+      --tx-delete-fg: #be123c;
+      --tx-row-bg: #ffffff;
+      --tx-del-hover-bg: rgba(225, 29, 72, 0.10);
+      --tx-del-hover-border: rgba(225, 29, 72, 0.30);
+      --tx-del-hover-fg: #be123c;
+
+      /* Category Pills */
+      --cat-needs-bg: rgba(2, 132, 199, 0.10);
+      --cat-needs-fg: #0369a1;
+      --cat-needs-border: rgba(2, 132, 199, 0.24);
+      --cat-wants-bg: rgba(147, 51, 234, 0.10);
+      --cat-wants-fg: #7e22ce;
+      --cat-wants-border: rgba(147, 51, 234, 0.22);
+      --cat-savings-bg: rgba(5, 150, 105, 0.10);
+      --cat-savings-fg: #047857;
+      --cat-savings-border: rgba(5, 150, 105, 0.24);
+      --cat-borrowed-bg: rgba(217, 119, 6, 0.12);
+      --cat-borrowed-fg: #b45309;
+      --cat-borrowed-border: rgba(217, 119, 6, 0.28);
+      --cat-others-bg: rgba(100, 116, 139, 0.12);
+      --cat-others-fg: #334155;
+      --cat-others-border: rgba(100, 116, 139, 0.24);
+
+      /* Inputs & Controls */
+      --input-bg: rgba(255, 255, 255, 0.92);
+      --btn-primary-bg: #0f172a;
+      --btn-primary-fg: #ffffff;
+      --btn-danger-bg: rgba(225, 29, 72, 0.10);
+      --btn-danger-border: rgba(225, 29, 72, 0.30);
+      --btn-danger-fg: #be123c;
+      --btn-danger-confirm-bg: #e11d48;
+      --btn-danger-confirm-fg: #ffffff;
+
+      /* Buffer Preview */
+      --buffer-bg: rgba(16, 185, 129, 0.10);
+      --buffer-border: rgba(5, 150, 105, 0.24);
+
+      /* Command Dock & Toasts */
+      --dock-fade: linear-gradient(to top, #f4f6f9 68%, rgba(244, 246, 249, 0));
+      --cmd-bg: rgba(255, 255, 255, 0.88);
+      --cmd-shadow: var(--rim-highlight), 0 12px 32px rgba(15, 23, 42, 0.12);
+      --mic-bg: radial-gradient(circle at 30% 30%, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.10));
+      --mic-border: rgba(5, 150, 105, 0.40);
+      --mic-fg: #047857;
+      --mic-glow: rgba(5, 150, 105, 0.18);
+      --toast-bg: rgba(255, 255, 255, 0.94);
+      --toast-undo-bg: rgba(15, 23, 42, 0.08);
+      --toast-undo-fg: #0f172a;
+      --hint-bg: rgba(255, 228, 230, 0.94);
+      --hint-border: rgba(225, 29, 72, 0.36);
+      --hint-fg: #9f1239;
+      --hint-ok-bg: rgba(209, 250, 229, 0.94);
+      --hint-ok-border: rgba(5, 150, 105, 0.36);
+      --hint-ok-fg: #065f46;
+      --handle-bg: rgba(15, 23, 42, 0.18);
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      background-color: var(--bg-canvas);
+      -webkit-text-size-adjust: 100%;
+    }
+
     html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, system-ui, sans-serif;
+      font-size: var(--type-body);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      min-height: 100vh;
       min-height: 100dvh;
-      overflow-x: hidden;
-      transition: background 0.25s ease, color 0.25s ease;
+      overscroll-behavior-y: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* 5-Role Type Scale */
-    .t-hero { font-size: 44px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-    .t-title { font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
-    .t-metric { font-size: 16px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
-    .t-body { font-size: 14px; font-weight: 500; line-height: 1.4; }
-    .t-micro { font-size: 12px; font-weight: 600; line-height: 1.2; letter-spacing: 0.06em; text-transform: uppercase; }
+    body {
+      padding: 0 0 calc(128px + env(safe-area-inset-bottom));
+    }
 
-    /* Full-bleed contextual hero */
-    .hero {
+    .tabular { font-variant-numeric: tabular-nums; }
+    .accent-needs-text { color: var(--accent-needs-text); }
+    .accent-savings-text { color: var(--accent-savings-text); }
+    .accent-leak-text { color: var(--accent-leak-text); }
+    .accent-danger-text { color: var(--accent-danger-text); }
+
+    /* Theme toggle icon swap */
+    [data-theme="dark"] .icon-moon { display: none; }
+    [data-theme="light"] .icon-sun { display: none; }
+
+    /* Full-bleed Ambient Hero Zone */
+    .hero-zone {
       position: relative;
-      padding: calc(env(safe-area-inset-top) + var(--s-2)) var(--s-2) var(--s-3);
+      width: 100%;
       overflow: hidden;
-      border-bottom: 1px solid var(--border);
+      background: var(--bg-canvas);
+      padding-top: calc(16px + env(safe-area-inset-top));
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--divider-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
 
-    .hero::before {
+    .hero-zone[data-ambient="safe"] {
+      --ambient-glow: var(--ambient-safe-glow);
+      --ambient-slate: var(--ambient-safe-slate);
+      --ambient-accent: var(--ambient-safe-accent);
+      --ambient-halo: var(--ambient-safe-halo);
+    }
+
+    .hero-zone[data-ambient="amber"] {
+      --ambient-glow: var(--ambient-amber-glow);
+      --ambient-slate: var(--ambient-amber-slate);
+      --ambient-accent: var(--ambient-amber-accent);
+      --ambient-halo: var(--ambient-amber-halo);
+    }
+
+    .hero-zone[data-ambient="crimson"] {
+      --ambient-glow: var(--ambient-crimson-glow);
+      --ambient-slate: var(--ambient-crimson-slate);
+      --ambient-accent: var(--ambient-crimson-accent);
+      --ambient-halo: var(--ambient-crimson-halo);
+    }
+
+    /* Restrained horizon radial glow */
+    .hero-zone::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: var(--glow-safe);
       pointer-events: none;
-      transition: background 0.35s ease;
+      background:
+        radial-gradient(ellipse 92% 68% at 50% 100%, var(--ambient-glow) 0%, rgba(0, 0, 0, 0) 68%),
+        radial-gradient(ellipse 70% 50% at 50% 0%, var(--ambient-slate) 0%, rgba(0, 0, 0, 0) 70%);
     }
-    .hero.state-warn::before { background: var(--glow-warn); }
-    .hero.state-danger::before { background: var(--glow-danger); }
 
-    .hero-top {
+    .hero-inner {
       position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: var(--s-3);
-      gap: var(--s-1);
+      gap: 16px;
     }
 
-    .month-label {
-      color: var(--text-muted);
-    }
-
-    .icon-actions {
+    .hero-topbar-actions {
       display: flex;
-      gap: var(--s-1);
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
-    .glass-btn {
+    .hero-brand-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .brand-eyebrow {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .month-title {
+      font-size: var(--type-title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .hero-focal {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding-top: 8px;
+    }
+
+    .hero-figure-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-safe-value {
+      font-size: var(--type-hero);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .hero-safe-unit {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      line-height: 1.2;
+    }
+
+    .hero-safe-meta {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+
+    /* Spend-Pace Horizon Curve (edge-to-edge on mobile) */
+    .hero-horizon {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      margin: 8px auto 0;
+    }
+
+    .horizon-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .pace-track {
+      fill: none;
+      stroke: var(--pace-track-stroke);
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+      stroke-linecap: round;
+    }
+
+    .pace-remaining-arc {
+      fill: none;
+      stroke: var(--ambient-accent);
+      stroke-width: 3;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px var(--ambient-halo));
+      transition: stroke-dashoffset 0.55s var(--ease-tactile), stroke 0.35s ease;
+    }
+
+    .pace-target-dot {
+      fill: var(--bg-canvas);
+      stroke: var(--pace-target-stroke);
+      stroke-width: 2;
+      transition: cx 0.45s var(--ease-tactile), cy 0.45s var(--ease-tactile), fill 0.25s ease;
+    }
+
+    .pace-now-halo {
+      fill: var(--ambient-halo);
+      transition: cx 0.55s var(--ease-tactile), cy 0.55s var(--ease-tactile), fill 0.35s ease;
+    }
+
+    .pace-now-dot {
+      fill: var(--ambient-accent);
+      stroke: var(--pace-now-stroke);
+      stroke-width: 1.5;
+      transition: cx 0.55s var(--ease-tactile), cy 0.55s var(--ease-tactile), fill 0.35s ease;
+    }
+
+    .horizon-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 480px;
+      margin: 4px auto 0;
+      padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .horizon-labels .center-lbl {
+      color: var(--text-secondary);
+    }
+
+    /* Main Content Stack (8pt grid) */
+    .app-shell {
+      max-width: 480px;
+      margin: 16px auto 0;
+      padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Liquid-Glass Base Card */
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--glass-shadow);
+      padding: 24px 16px;
+      position: relative;
+      overflow: hidden;
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .glass-pill {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-pill);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--rim-highlight);
+    }
+
+    .tactile {
+      transition: transform 0.16s var(--ease-tactile), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .tactile:active {
+      transform: scale(0.96);
+    }
+
+    /* Compact Status Pill */
+    .daily-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: var(--pill-safe-fg);
+      background: var(--pill-safe-bg);
+      border-color: var(--pill-safe-border);
+      transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+
+    .daily-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-savings);
+      box-shadow: 0 0 8px var(--accent-savings);
+      flex-shrink: 0;
+    }
+
+    .daily-pill.warn {
+      background: var(--pill-warn-bg);
+      border-color: var(--pill-warn-border);
+      color: var(--pill-warn-fg);
+    }
+
+    .daily-pill.warn .daily-dot {
+      background: var(--accent-leak);
+      box-shadow: 0 0 8px var(--accent-leak);
+    }
+
+    .daily-pill.danger {
+      background: var(--pill-danger-bg);
+      border-color: var(--pill-danger-border);
+      color: var(--pill-danger-fg);
+    }
+
+    .daily-pill.danger .daily-dot {
+      background: var(--accent-danger);
+      box-shadow: 0 0 8px var(--accent-danger);
+    }
+
+    .icon-btn {
+      width: 40px;
       height: 40px;
-      padding: 0 var(--s-2);
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      box-shadow: var(--rim);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      color: var(--text);
+      border-radius: var(--radius-pill);
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--rim-highlight);
+      color: var(--text-primary);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      transition: transform 0.12s ease, background 0.2s ease;
-    }
-    .glass-btn.icon-only { width: 40px; padding: 0; }
-    .glass-btn:active { transform: scale(0.96); }
-
-    .hero-center {
-      position: relative;
-      text-align: center;
-      padding: var(--s-1) 0 var(--s-2);
+      flex-shrink: 0;
     }
 
-    .status-pill {
+    /* Private Browsing / Storage Notice */
+    .storage-notice {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+      border-radius: var(--radius-inner);
+      background: var(--notice-bg);
+      border: 1px solid var(--notice-border);
+      box-shadow: var(--rim-highlight);
+      color: var(--notice-fg);
+      font-size: var(--type-body);
+      font-weight: 400;
+      line-height: 1.4;
+    }
+
+    .storage-notice.visible {
+      display: flex;
+    }
+
+    /* Cap Alert Banner (75% Amber / 90%+ Pulsing Crimson) */
+    .cap-alert-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 16px;
+      border-radius: var(--radius-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--glass-shadow);
+      animation: slideUpFade 0.25s var(--ease-tactile);
+    }
+
+    .cap-alert-banner.visible {
+      display: flex;
+    }
+
+    .cap-alert-banner.amber {
+      background: var(--alert-amber-bg);
+      border: 1px solid var(--alert-amber-border);
+      color: var(--alert-amber-fg);
+    }
+
+    .cap-alert-banner.red {
+      background: var(--alert-red-bg);
+      border: 1px solid var(--alert-red-border);
+      color: var(--alert-red-fg);
+      animation: alertPulse 1.8s infinite ease-in-out;
+    }
+
+    .alert-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 6px var(--s-2);
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      box-shadow: var(--rim);
-      color: var(--ok);
-      margin-bottom: var(--s-2);
+      justify-content: center;
+      font-size: var(--type-micro);
+      font-weight: 600;
+      flex-shrink: 0;
     }
-    .status-pill.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); }
-    .status-pill.danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.45); }
 
-    .hero-sub {
+    .cap-alert-banner.amber .alert-icon {
+      background: var(--alert-amber-icon-bg);
+      color: var(--alert-amber-icon-fg);
+    }
+
+    .cap-alert-banner.red .alert-icon {
+      background: var(--alert-red-icon-bg);
+      color: var(--alert-red-icon-fg);
+    }
+
+    .alert-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .alert-title {
+      font-size: var(--type-body);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .alert-desc {
+      font-size: var(--type-body);
+      font-weight: 400;
+      line-height: 1.4;
+      opacity: 0.90;
+    }
+
+    /* Secondary Telemetry Card */
+    .telemetry-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .cap-left-inline {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .cap-left-val {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .cap-left-sub {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       color: var(--text-muted);
-      margin-top: var(--s-1);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
     }
 
-    /* Live SVG Spend Horizon Arc */
-    .horizon-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 420px;
-      margin: var(--s-2) auto 0;
-      height: 72px;
-    }
-    .horizon-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-    /* Main stacked layout */
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: var(--s-2) var(--s-2) calc(env(safe-area-inset-bottom) + 112px);
+    .hero-summary {
       display: flex;
       flex-direction: column;
-      gap: var(--s-2);
+      gap: 16px;
     }
 
-    .alert-banner {
-      display: none;
-      padding: var(--s-2);
-      border-radius: var(--r-card);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      background: rgba(245, 158, 11, 0.12);
-      color: var(--warn);
-      box-shadow: var(--rim);
-    }
-    .alert-banner.show { display: flex; align-items: center; justify-content: space-between; gap: var(--s-1); }
-    .alert-banner.danger {
-      border-color: rgba(244, 63, 94, 0.48);
-      background: rgba(244, 63, 94, 0.14);
-      color: var(--danger);
-    }
-
-    .glass-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--rim), var(--shadow);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-radius: var(--r-card);
-      padding: var(--s-2);
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: var(--s-1);
-      margin-top: var(--s-2);
-    }
-
-    .stat-tile {
-      padding: var(--s-2);
-      border-radius: 16px;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .stat-label { color: var(--text-muted); }
-
-    /* Leak Counter Card */
-    .leak-card {
+    .metric-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--s-2);
-      border-color: rgba(245, 158, 11, 0.28);
+      gap: 16px;
     }
-    .leak-card.active {
-      border-color: rgba(244, 63, 94, 0.45);
-      background: rgba(244, 63, 94, 0.10);
+
+    .metric-label {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.4;
     }
-    .leak-info { display: flex; flex-direction: column; gap: 4px; }
-    .leak-pill {
-      padding: var(--s-1) var(--s-2);
-      border-radius: var(--r-pill);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.14);
-      color: var(--warn);
+
+    .metric-val {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    /* Hostel Rent Switch (40x24 strictly on 8pt grid) */
+    .rent-toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--switch-track);
+      border: 1px solid var(--switch-border);
+      border-radius: var(--radius-pill);
+      transition: 0.25s var(--ease-tactile);
       cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: var(--switch-thumb);
+      box-shadow: var(--switch-thumb-shadow);
+      transition: 0.25s var(--ease-tactile);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--switch-on-bg);
+      border-color: var(--switch-on-border);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+      background: var(--accent-savings);
+    }
+
+    .hero-divider {
+      height: 1px;
+      background: var(--divider-color);
+      margin: 16px 0;
+    }
+
+    .pool-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pool-chip {
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--rim-highlight);
+      border-radius: var(--radius-inner);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pool-chip-label {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      line-height: 1.2;
+    }
+
+    .pool-chip-value {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .pool-chip-sub {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    /* 3. Borrowed from Home (Leak Counter) */
+    .leak-card {
+      background: var(--leak-bg);
+      border: 1px solid var(--leak-border);
+      border-radius: var(--radius-card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--glass-shadow);
+      padding: 16px;
+      transition: border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .leak-card.has-leak {
+      background: var(--leak-active-bg);
+      border-color: var(--leak-active-border);
+    }
+
+    .leak-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .leak-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .leak-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .leak-title {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-leak-text);
+      line-height: 1.2;
+    }
+
+    .leak-status-badge {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--leak-badge-ok-bg);
+      color: var(--leak-badge-ok-fg);
+      border: 1px solid var(--leak-badge-ok-border);
+      line-height: 1.2;
+    }
+
+    .leak-card.has-leak .leak-status-badge {
+      background: var(--leak-badge-warn-bg);
+      color: var(--leak-badge-warn-fg);
+      border-color: var(--leak-badge-warn-border);
+    }
+
+    .leak-amount {
+      font-size: var(--type-title);
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .leak-reminder-badge {
+      display: none;
+      margin-top: 16px;
+      padding: 8px 16px;
+      border-radius: var(--radius-inner);
+      background: var(--leak-reminder-bg);
+      border: 1px solid var(--leak-reminder-border);
+      color: var(--leak-reminder-fg);
+      font-size: var(--type-body);
+      font-weight: 500;
+      line-height: 1.4;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .leak-card.has-leak .leak-reminder-badge {
+      display: flex;
+    }
+
+    .btn-leak {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--leak-btn-border);
+      background: var(--leak-btn-bg);
+      box-shadow: var(--rim-highlight);
+      color: var(--leak-btn-fg);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .quick-borrow-panel {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--divider-color);
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quick-borrow-panel.open {
+      display: flex;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      box-shadow: var(--rim-highlight);
+      color: var(--text-primary);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-borrow-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 40px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-pill);
+      padding: 8px 16px;
+      color: var(--text-primary);
+      font-size: var(--type-telemetry); /* 16px stops iOS auto-zoom */
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .mini-input:focus {
+      border-color: var(--accent-leak);
+    }
+
+    /* 4. 4 Bucket Trackers */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: var(--type-title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .section-sub {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
       white-space: nowrap;
     }
-    .leak-pill:active { transform: scale(0.96); }
 
-    /* Bucket Progress Bars */
-    .bucket-list { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-2); }
-    .bucket-row { display: flex; flex-direction: column; gap: var(--s-1); }
-    .bucket-head { display: flex; justify-content: space-between; align-items: baseline; }
-    .track {
-      height: 8px;
-      width: 100%;
-      border-radius: var(--r-pill);
-      background: var(--track);
-      overflow: hidden;
-    }
-    .fill {
-      height: 100%;
-      border-radius: var(--r-pill);
-      width: 0%;
-      transition: width 0.35s ease;
+    .buckets-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    /* Recent Activity Feed */
-    .tx-list { display: flex; flex-direction: column; gap: var(--s-1); margin-top: var(--s-2); }
-    .tx-item {
+    .bucket-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bucket-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--s-1);
-      padding: var(--s-1) var(--s-2);
-      border-radius: 16px;
-      background: var(--surface-strong);
-      border: 1px solid var(--border);
+      gap: 8px;
     }
-    .tx-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .tx-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tx-meta { color: var(--text-muted); display: flex; gap: var(--s-1); align-items: center; }
-    .tx-right { display: flex; align-items: center; gap: var(--s-1); }
-    .del-btn {
+
+    .bucket-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--type-body);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .bucket-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .bucket-nums {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .bucket-nums span {
+      color: var(--text-muted);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      margin-left: 8px;
+    }
+
+    .pill-track {
+      height: 8px;
+      width: 100%;
+      background: var(--track-bg);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      border: 1px solid var(--track-border);
+    }
+
+    .pill-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: var(--radius-pill);
+      transition: width 0.55s var(--ease-tactile);
+      position: relative;
+    }
+
+    .pill-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent);
+      border-radius: var(--radius-pill);
+    }
+
+    .fill-needs { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .fill-wants { background: linear-gradient(90deg, #9333ea, #c084fc); }
+    .fill-savings { background: linear-gradient(90deg, #059669, #34d399); }
+    .fill-others { background: linear-gradient(90deg, #475569, #94a3b8); }
+
+    /* 5. Recent Activity Feed */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-swipe-wrap {
+      position: relative;
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+      background: var(--tx-swipe-bg);
+    }
+
+    .tx-delete-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 16px;
+      color: var(--tx-delete-fg);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .tx-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      background: var(--tx-row-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--rim-highlight);
+      border-radius: var(--radius-inner);
+      transition: transform 0.22s var(--ease-tactile), background-color 0.25s ease;
+      touch-action: pan-y;
+    }
+
+    .tx-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tx-top-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .cat-pill {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      flex-shrink: 0;
+      border: 1px solid transparent;
+      line-height: 1.2;
+    }
+
+    .cat-needs { background: var(--cat-needs-bg); color: var(--cat-needs-fg); border-color: var(--cat-needs-border); }
+    .cat-wants { background: var(--cat-wants-bg); color: var(--cat-wants-fg); border-color: var(--cat-wants-border); }
+    .cat-savings { background: var(--cat-savings-bg); color: var(--cat-savings-fg); border-color: var(--cat-savings-border); }
+    .cat-borrowed { background: var(--cat-borrowed-bg); color: var(--cat-borrowed-fg); border-color: var(--cat-borrowed-border); }
+    .cat-others { background: var(--cat-others-bg); color: var(--cat-others-fg); border-color: var(--cat-others-border); }
+
+    .tx-note {
+      font-size: var(--type-body);
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
+    }
+
+    .tx-time {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tx-amount {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .tx-amount.out { color: var(--text-primary); }
+    .tx-amount.save { color: var(--accent-savings-text); }
+    .tx-amount.leak { color: var(--accent-leak-text); }
+
+    .tx-del-btn {
       width: 32px;
       height: 32px;
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: transparent;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
       color: var(--text-muted);
-      cursor: pointer;
+      font-size: var(--type-telemetry);
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .del-btn:active { transform: scale(0.92); color: var(--danger); }
+
+    .tx-del-btn:hover {
+      color: var(--tx-del-hover-fg);
+      border-color: var(--tx-del-hover-border);
+      background: var(--tx-del-hover-bg);
+    }
 
     .empty-state {
-      color: var(--text-muted);
       text-align: center;
-      padding: var(--s-3) var(--s-2);
+      padding: 16px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
 
-    /* Sticky Bottom Floating Command Bar */
-    .cmd-wrap {
+    .empty-text {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .sample-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Floating Bottom Command Bar (8pt grid + safe-area insets) */
+    .command-dock {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      padding: var(--s-1) var(--s-2) calc(env(safe-area-inset-bottom) + var(--s-2));
-      display: flex;
-      justify-content: center;
+      z-index: 40;
+      padding-top: 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      background: var(--dock-fade);
       pointer-events: none;
-      z-index: 20;
+      transform: translateZ(0);
+      -webkit-transform: translateZ(0);
     }
 
-    .cmd-bar {
+    .command-dock-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       pointer-events: auto;
-      width: 100%;
-      max-width: 520px;
+    }
+
+    .hint-pill {
+      align-self: center;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background: var(--hint-bg);
+      border: 1px solid var(--hint-border);
+      color: var(--hint-fg);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--rim-highlight);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s var(--ease-tactile);
+    }
+
+    .hint-pill.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hint-pill.listening {
+      background: var(--hint-ok-bg);
+      border-color: var(--hint-ok-border);
+      color: var(--hint-ok-fg);
+    }
+
+    /* Undo & Category Switcher Toast */
+    .undo-toast {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 8px 8px 16px;
+      border-radius: var(--radius-card);
+      background: var(--toast-bg);
+      border: 1px solid var(--glass-border-strong);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--glass-shadow);
+      animation: slideUpFade 0.24s var(--ease-tactile);
+    }
+
+    .undo-toast.show {
+      display: flex;
+    }
+
+    .toast-left {
       display: flex;
       align-items: center;
-      gap: var(--s-1);
-      padding: var(--s-1);
-      border-radius: var(--r-pill);
-      background: var(--cmd-bg);
-      border: 1px solid var(--border);
-      box-shadow: var(--rim), var(--shadow);
-      backdrop-filter: blur(28px);
-      -webkit-backdrop-filter: blur(28px);
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      flex-wrap: wrap;
     }
-    .cmd-bar.shake { animation: shake 0.35s ease; border-color: var(--danger); }
 
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-6px); }
-      75% { transform: translateX(6px); }
+    .toast-text {
+      font-size: var(--type-body);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast-cat-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+    }
+
+    .toast-undo-btn {
+      min-height: 32px;
+      padding: 4px 16px;
+      border-radius: var(--radius-pill);
+      background: var(--toast-undo-bg);
+      border: 1px solid var(--glass-border-strong);
+      color: var(--toast-undo-fg);
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* Command Bar */
+    .command-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: var(--radius-pill);
+      background: var(--cmd-bg);
+      border: 1px solid var(--glass-border-strong);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      box-shadow: var(--cmd-shadow);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease;
+    }
+
+    .command-bar:focus-within {
+      border-color: var(--accent-savings);
+      box-shadow: var(--cmd-shadow), 0 0 0 4px rgba(52, 211, 153, 0.14);
+    }
+
+    .command-bar.shake-error {
+      border-color: var(--accent-danger);
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.24);
+      animation: shake 0.36s ease-in-out;
     }
 
     .mic-btn {
       width: 48px;
       height: 48px;
-      flex-shrink: 0;
-      border-radius: var(--r-pill);
-      border: none;
-      background: var(--ok);
-      color: #022c22;
-      font-weight: 700;
-      cursor: pointer;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--mic-border);
+      background: var(--mic-bg);
+      box-shadow: var(--rim-highlight), 0 0 16px var(--mic-glow);
+      color: var(--mic-fg);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform 0.12s ease, box-shadow 0.2s ease;
+      flex-shrink: 0;
     }
+
     .mic-btn.listening {
-      background: var(--danger);
-      color: #fff;
-      box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.25);
+      border-color: rgba(251, 113, 133, 0.85);
+      background: radial-gradient(circle at 30% 30%, rgba(251, 113, 133, 0.48), rgba(225, 29, 72, 0.20));
+      color: #ffffff;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.50);
+      animation: micPulse 1.2s infinite ease-in-out;
     }
-    .mic-btn:active { transform: scale(0.94); }
 
     .cmd-input {
       flex: 1;
       min-width: 0;
       background: transparent;
       border: none;
+      color: var(--text-primary);
+      font-size: var(--type-telemetry); /* 16px stops iOS auto-zoom */
+      font-weight: 500;
+      padding: 8px 4px;
       outline: none;
-      color: var(--text);
-      font-size: 16px;
-      padding: 0 var(--s-1);
+      -webkit-appearance: none;
     }
-    .cmd-input::placeholder { color: var(--text-muted); }
+
+    .cmd-input::placeholder {
+      color: var(--text-muted);
+      font-size: var(--type-body);
+    }
 
     .send-btn {
       height: 48px;
-      padding: 0 var(--s-2);
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: var(--surface-strong);
-      color: var(--text);
+      padding: 0 24px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--btn-primary-bg);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-size: var(--type-body);
       font-weight: 600;
-      cursor: pointer;
+      flex-shrink: 0;
     }
-    .send-btn:active { transform: scale(0.95); }
 
-    /* Undo Toast */
-    .toast {
+    /* 6. Settings / Data Drawer */
+    .drawer-backdrop {
       position: fixed;
-      left: 50%;
-      bottom: calc(env(safe-area-inset-bottom) + 96px);
-      transform: translateX(-50%) translateY(16px);
-      width: calc(100% - 32px);
-      max-width: 488px;
-      padding: var(--s-2);
-      border-radius: var(--r-pill);
-      background: var(--surface-solid);
-      border: 1px solid var(--border);
-      box-shadow: var(--rim), var(--shadow);
+      inset: 0;
+      z-index: 60;
+      background: var(--backdrop-scrim);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-elevated);
+      border: 1px solid var(--glass-border-strong);
+      border-bottom: none;
+      border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+      box-shadow: var(--rim-highlight);
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+      transition: transform 0.32s var(--ease-tactile), background-color 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-backdrop.open .drawer-sheet {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--handle-bg);
+      margin: 0 auto;
+    }
+
+    .drawer-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--s-1);
-      opacity: 0;
-      pointer-events: none;
-      transition: all 0.25s ease;
-      z-index: 30;
+      gap: 16px;
     }
-    .toast.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
-    .toast-actions { display: flex; gap: var(--s-1); }
 
-    /* Modal / Settings Drawer */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: flex-end;
+    .drawer-title {
+      font-size: var(--type-title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    /* Appearance Segmented Row in Settings */
+    .theme-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--glass-border);
+    }
+
+    .theme-seg-btn {
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: var(--type-body);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      z-index: 40;
-      padding: var(--s-2);
-      padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-2));
+      gap: 8px;
     }
-    .modal-backdrop.open { display: flex; }
 
-    .modal-sheet {
-      width: 100%;
-      max-width: 520px;
-      background: var(--surface-solid);
-      border: 1px solid var(--border);
-      box-shadow: var(--rim), var(--shadow);
-      border-radius: 32px;
-      padding: var(--s-3);
+    .theme-seg-btn.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border-color: var(--btn-primary-bg);
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .field {
       display: flex;
       flex-direction: column;
-      gap: var(--s-2);
-      max-height: 85dvh;
+      gap: 4px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      padding-left: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      min-height: 48px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-inner);
+      padding: 8px 16px;
+      color: var(--text-primary);
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      -webkit-appearance: none;
+    }
+
+    .field input:focus {
+      border-color: var(--accent-savings);
+    }
+
+    .buffer-preview {
+      font-size: var(--type-body);
+      color: var(--accent-savings-text);
+      background: var(--buffer-bg);
+      border: 1px solid var(--buffer-border);
+      border-radius: var(--radius-inner);
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drawer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      box-shadow: var(--rim-highlight);
+      color: var(--text-primary);
+      font-size: var(--type-body);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .pill-btn.primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border-color: var(--btn-primary-bg);
+      font-weight: 600;
+    }
+
+    .pill-btn.danger {
+      background: var(--btn-danger-bg);
+      border-color: var(--btn-danger-border);
+      color: var(--btn-danger-fg);
+      grid-column: 1 / -1;
+    }
+
+    .pill-btn.danger.confirming {
+      background: var(--btn-danger-confirm-bg);
+      border-color: var(--accent-danger);
+      color: var(--btn-danger-confirm-fg);
+    }
+
+    /* Archived Months History in Settings */
+    .history-section {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--divider-color);
+    }
+
+    .history-section.visible {
+      display: flex;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 176px;
       overflow-y: auto;
     }
 
-    .field { display: flex; flex-direction: column; gap: 4px; }
-    .field input {
-      height: 48px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 0 var(--s-2);
-      font-size: 16px;
+    .history-row {
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-inner);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: var(--type-body);
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
-    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-1); }
-    .action-btn {
-      height: 48px;
-      border-radius: var(--r-pill);
-      border: 1px solid var(--border);
-      background: var(--surface-strong);
-      color: var(--text);
+
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: var(--type-micro);
       font-weight: 600;
-      cursor: pointer;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
     }
-    .action-btn.danger { color: var(--danger); border-color: rgba(244, 63, 94, 0.4); }
-    .action-btn.primary { background: var(--ok); color: #022c22; border: none; }
-    .action-btn:active { transform: scale(0.97); }
-    .hint-text { color: var(--text-muted); }
+
+    .drawer-note {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* New Month Detection Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: var(--backdrop-scrim-strong);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-modal);
+      border: 1px solid var(--glass-border-strong);
+      border-radius: var(--radius-card);
+      box-shadow: var(--glass-shadow);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transform: scale(0.96);
+      transition: transform 0.26s var(--ease-tactile);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-eyebrow {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-savings-text);
+    }
+
+    .modal-title {
+      font-size: var(--type-title);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .modal-stat {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-inner);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-stat-label {
+      font-size: var(--type-micro);
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-stat-val {
+      font-size: var(--type-telemetry);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .modal-desc {
+      font-size: var(--type-body);
+      font-weight: 400;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes micPulse {
+      0% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.65); }
+      70% { box-shadow: 0 0 0 16px rgba(251, 113, 133, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0); }
+    }
+
+    @keyframes alertPulse {
+      0%, 100% {
+        box-shadow: var(--rim-highlight), 0 0 0 0 rgba(225, 29, 72, 0.34);
+        border-color: rgba(251, 113, 133, 0.56);
+      }
+      50% {
+        box-shadow: var(--rim-highlight), 0 0 24px 0 rgba(225, 29, 72, 0.32);
+        border-color: rgba(251, 113, 133, 0.90);
+      }
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
+  <!-- Full-Bleed Ambient Hero + Spend-Pace Horizon Arc -->
+  <section class="hero-zone" id="heroZone" data-ambient="safe" aria-label="Daily Safe Spend Hero">
+    <div class="hero-inner">
+      <div class="hero-topbar">
+        <div class="hero-brand-col">
+          <span class="brand-eyebrow">PocketAMOLED</span>
+          <h1 class="month-title" id="monthYearLabel">December 2026</h1>
+        </div>
+        <div class="hero-topbar-actions">
+          <button type="button" class="icon-btn tactile" id="themeToggleBtn" aria-label="Switch to Light mode" title="Switch theme">
+            <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="4"></line>
+              <line x1="12" y1="20" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4" y2="12"></line>
+              <line x1="20" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+            </svg>
+            <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn tactile" id="openSettingsBtn" aria-label="Open Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
 
-  <!-- Full-bleed Contextual Hero -->
-  <header class="hero" id="hero">
-    <div class="hero-top">
-      <span class="t-micro month-label" id="monthLabel">DECEMBER 2026</span>
-      <div class="icon-actions">
-        <button class="glass-btn icon-only" id="themeToggle" aria-label="Toggle Night or Light Mode" title="Night / Light Mode">🌙</button>
-        <button class="glass-btn icon-only" id="openSettings" aria-label="Open Settings" title="Settings">⚙️</button>
+      <div class="hero-focal">
+        <div class="glass-pill daily-pill" id="safeDailyPill" title="Safe Daily Spend: (Hard Cap - Spent) ÷ Remaining Days">
+          <span class="daily-dot"></span>
+          <span id="safeDailyText">ON TRACK</span>
+        </div>
+        <div class="hero-figure-row">
+          <span class="hero-safe-value" id="heroSafeValue">0</span>
+          <span class="hero-safe-unit">PKR / DAY</span>
+        </div>
+        <span class="hero-safe-meta" id="heroSafeMeta">Safe daily pace · -- days remaining</span>
       </div>
     </div>
 
-    <div class="hero-center">
-      <div class="t-micro status-pill" id="statusPill">ON TRACK</div>
-      <div class="t-hero" id="dailySafeVal">0 PKR</div>
-      <div class="t-body hero-sub" id="dailySafeSub">Safe daily spend · 0 days left</div>
-    </div>
-
-    <div class="horizon-wrap" aria-hidden="true">
-      <svg class="horizon-svg" viewBox="0 0 360 72" preserveAspectRatio="none">
-        <path d="M 8 64 Q 180 4 352 64" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="4" stroke-linecap="round"/>
-        <path id="horizonProgress" d="M 8 64 Q 180 4 352 64" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-dasharray="380" stroke-dashoffset="380"/>
+    <div class="hero-horizon" aria-hidden="true">
+      <svg class="horizon-svg" viewBox="0 0 360 88">
+        <path class="pace-track" d="M 0 74 Q 180 12 360 74"></path>
+        <path class="pace-remaining-arc" id="paceArcProgress" d="M 360 74 Q 180 12 0 74"></path>
+        <circle class="pace-target-dot" id="paceTargetDot" cx="180" cy="43" r="4"></circle>
+        <circle class="pace-now-halo" id="paceNowHalo" cx="18" cy="68" r="10"></circle>
+        <circle class="pace-now-dot" id="paceNowDot" cx="18" cy="68" r="5"></circle>
       </svg>
+      <div class="horizon-labels">
+        <span id="paceStartLabel">CAP 15,000</span>
+        <span class="center-lbl" id="paceCenterLabel">PACE · --D LEFT</span>
+        <span id="paceEndLabel">0 LEFT</span>
+      </div>
     </div>
-  </header>
+  </section>
 
-  <main class="container">
-    <!-- Dynamic Cap Alert -->
-    <div class="alert-banner t-body" id="alertBanner">
-      <span id="alertText"></span>
+  <main class="app-shell">
+    <!-- Private Browsing / Storage Fallback Notice -->
+    <div class="storage-notice" id="storageNotice" role="status">
+      <span>ℹ</span>
+      <span>Private browsing or restricted storage detected. Data is kept in temporary memory—export JSON before closing.</span>
     </div>
 
-    <!-- Core Budget Split -->
-    <section class="glass-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 class="t-title" style="margin:0;">Monthly Pool</h2>
-        <span class="t-micro" style="color:var(--text-muted);" id="rentBadge">Rent Deducted</span>
+    <!-- Dynamic Cap Alert Banner (75% Amber / 90%+ Pulsing Crimson) -->
+    <section class="cap-alert-banner" id="capAlertBanner" role="alert" aria-live="polite">
+      <span class="alert-icon" id="capAlertIcon">!</span>
+      <div class="alert-copy">
+        <span class="alert-title" id="capAlertTitle"></span>
+        <span class="alert-desc" id="capAlertDesc"></span>
       </div>
-      <div class="summary-grid">
-        <div class="stat-tile">
-          <span class="t-micro stat-label">Allowance</span>
-          <span class="t-metric" id="valAllowance">60,000 PKR</span>
+    </section>
+
+    <!-- Secondary Balance Telemetry Card -->
+    <section class="glass-card" aria-label="Monthly Balance Overview">
+      <div class="telemetry-head">
+        <h2 class="section-title">Monthly Pool</h2>
+        <div class="cap-left-inline">
+          <span class="cap-left-val" id="capLeftValue">15,000 PKR</span>
+          <span class="cap-left-sub" id="capLeftPct">100% cap left</span>
         </div>
-        <div class="stat-tile">
-          <span class="t-micro stat-label">Hostel Rent</span>
-          <span class="t-metric" id="valRent">32,000 PKR</span>
+      </div>
+
+      <div class="hero-summary">
+        <div class="metric-row">
+          <span class="metric-label">Allowance</span>
+          <span class="metric-val" id="allowanceVal">60,000 PKR</span>
         </div>
-        <div class="stat-tile">
-          <span class="t-micro stat-label">Hard Cap Left</span>
-          <span class="t-metric" id="valCapLeft">15,000 PKR</span>
+        <div class="metric-row">
+          <span class="metric-label">Hostel Rent</span>
+          <div class="rent-toggle-wrap">
+            <span class="metric-val" id="rentVal">-32,000</span>
+            <label class="switch" title="Auto-deduct Hostel Rent">
+              <input type="checkbox" id="rentToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
         </div>
-        <div class="stat-tile">
-          <span class="t-micro stat-label">Auto-Buffer</span>
-          <span class="t-metric" id="valBuffer" style="color:var(--ok);">13,000 PKR</span>
+        <div class="metric-row">
+          <span class="metric-label">Remaining Pool</span>
+          <span class="metric-val accent-needs-text" id="remainingPoolVal">28,000 PKR</span>
+        </div>
+      </div>
+
+      <div class="hero-divider"></div>
+
+      <div class="pool-split">
+        <div class="pool-chip">
+          <span class="pool-chip-label">
+            <span>Hard Cap</span>
+            <span id="daysLeftBadge" style="color: var(--text-muted);">--d</span>
+          </span>
+          <span class="pool-chip-value" id="hardCapSplitVal">15,000 PKR</span>
+          <span class="pool-chip-sub" id="spentOfCapVal">Spent: 0 · Today: 0</span>
+        </div>
+        <div class="pool-chip">
+          <span class="pool-chip-label">
+            <span>Auto-Buffer</span>
+            <span id="bufferStatusTag" class="accent-savings-text">Protected</span>
+          </span>
+          <span class="pool-chip-value accent-savings-text" id="bufferSplitVal">13,000 PKR</span>
+          <span class="pool-chip-sub" id="bufferExtraSub">+0 PKR logged</span>
         </div>
       </div>
     </section>
 
-    <!-- Borrowed From Home Leak Counter -->
-    <section class="glass-card leak-card" id="leakCard">
-      <div class="leak-info">
-        <span class="t-micro" style="color:var(--text-muted);">Borrowed from Home</span>
-        <span class="t-title" id="valBorrowed">0 PKR</span>
-        <span class="t-body" style="color:var(--text-muted);" id="leakSub">Zero leaks this month.</span>
+    <!-- 3. Borrowed from Home (Leak Counter) -->
+    <section class="leak-card" id="leakCard" aria-label="Borrowed from Home Counter">
+      <div class="leak-main">
+        <div class="leak-info">
+          <div class="leak-title-row">
+            <span class="leak-title">Borrowed from Home</span>
+            <span class="leak-status-badge" id="leakStatusBadge">Zero Leaks</span>
+          </div>
+          <span class="leak-amount" id="leakTotalValue">0 PKR</span>
+        </div>
+        <button type="button" class="btn-leak tactile" id="toggleBorrowBtn">+ Borrowed</button>
       </div>
-      <button class="leak-pill t-micro" id="quickBorrowBtn">+ Borrowed</button>
-    </section>
 
-    <!-- 4 Bucket Trackers -->
-    <section class="glass-card">
-      <h2 class="t-title" style="margin:0;">Buckets</h2>
-      <div class="bucket-list">
-        <div class="bucket-row">
-          <div class="bucket-head">
-            <span class="t-body">Needs</span>
-            <span class="t-metric" id="bNeedsVal">0 PKR</span>
-          </div>
-          <div class="track"><div class="fill" id="bNeedsBar" style="background:var(--needs);"></div></div>
+      <div class="leak-reminder-badge" id="leakReminderBadge">
+        <span>⚠</span>
+        <span id="leakReminderText">Next month target: avoid borrowing 0 PKR extra from home.</span>
+      </div>
+
+      <div class="quick-borrow-panel" id="quickBorrowPanel">
+        <div class="quick-chips">
+          <button type="button" class="chip-btn tactile" data-quick-borrow="1000">+1,000</button>
+          <button type="button" class="chip-btn tactile" data-quick-borrow="2000">+2,000</button>
+          <button type="button" class="chip-btn tactile" data-quick-borrow="5000">+5,000</button>
         </div>
-        <div class="bucket-row">
-          <div class="bucket-head">
-            <span class="t-body">Wants</span>
-            <span class="t-metric" id="bWantsVal">0 PKR</span>
-          </div>
-          <div class="track"><div class="fill" id="bWantsBar" style="background:var(--wants);"></div></div>
-        </div>
-        <div class="bucket-row">
-          <div class="bucket-head">
-            <span class="t-body">Savings</span>
-            <span class="t-metric" id="bSavingsVal">0 PKR</span>
-          </div>
-          <div class="track"><div class="fill" id="bSavingsBar" style="background:var(--savings);"></div></div>
-        </div>
-        <div class="bucket-row">
-          <div class="bucket-head">
-            <span class="t-body">Others</span>
-            <span class="t-metric" id="bOthersVal">0 PKR</span>
-          </div>
-          <div class="track"><div class="fill" id="bOthersBar" style="background:var(--others);"></div></div>
-        </div>
+        <form class="quick-borrow-form" id="quickBorrowForm">
+          <input type="text" class="mini-input" id="quickBorrowInput" placeholder="e.g. 3000 abbu se" autocomplete="off" />
+          <button type="submit" class="btn-leak tactile">Add</button>
+        </form>
       </div>
     </section>
 
-    <!-- Activity Feed -->
-    <section class="glass-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 class="t-title" style="margin:0;">Recent Activity</h2>
-        <span class="t-micro" style="color:var(--text-muted);" id="txCount">0 items</span>
+    <!-- 4. 4 Bucket Trackers -->
+    <section class="glass-card" aria-label="Category Bucket Trackers">
+      <div class="section-header">
+        <h2 class="section-title">Bucket Trackers</h2>
+        <span class="section-sub" id="bucketHeaderSub">of 15,000 PKR cap</span>
       </div>
-      <div class="tx-list" id="txList">
-        <div class="empty-state t-body">Type or tap mic: “chai 150”, “burger 1.2k”, “borrowed 5000”</div>
+      <div class="buckets-list">
+        <div class="bucket-item">
+          <div class="bucket-top">
+            <span class="bucket-name"><span class="bucket-dot" style="background: var(--accent-needs);"></span>Needs</span>
+            <span class="bucket-nums" id="bucketNeedsVal">0 PKR <span>0%</span></span>
+          </div>
+          <div class="pill-track"><div class="pill-fill fill-needs" id="barNeeds"></div></div>
+        </div>
+
+        <div class="bucket-item">
+          <div class="bucket-top">
+            <span class="bucket-name"><span class="bucket-dot" style="background: var(--accent-wants);"></span>Wants</span>
+            <span class="bucket-nums" id="bucketWantsVal">0 PKR <span>0%</span></span>
+          </div>
+          <div class="pill-track"><div class="pill-fill fill-wants" id="barWants"></div></div>
+        </div>
+
+        <div class="bucket-item">
+          <div class="bucket-top">
+            <span class="bucket-name"><span class="bucket-dot" style="background: var(--accent-savings);"></span>Savings</span>
+            <span class="bucket-nums" id="bucketSavingsVal">0 PKR <span>0%</span></span>
+          </div>
+          <div class="pill-track"><div class="pill-fill fill-savings" id="barSavings"></div></div>
+        </div>
+
+        <div class="bucket-item">
+          <div class="bucket-top">
+            <span class="bucket-name"><span class="bucket-dot" style="background: var(--accent-others);"></span>Others</span>
+            <span class="bucket-nums" id="bucketOthersVal">0 PKR <span>0%</span></span>
+          </div>
+          <div class="pill-track"><div class="pill-fill fill-others" id="barOthers"></div></div>
+        </div>
       </div>
+    </section>
+
+    <!-- 5. Recent Activity Feed -->
+    <section class="glass-card" aria-label="Recent Activity Feed">
+      <div class="section-header">
+        <h2 class="section-title">Recent Activity</h2>
+        <span class="section-sub" id="txCountLabel">0 entries · swipe or tap ×</span>
+      </div>
+      <div class="activity-list" id="activityList"></div>
     </section>
   </main>
 
-  <!-- Undo / Switch Category Toast -->
-  <div class="toast" id="undoToast">
-    <span class="t-body" id="toastText">Added</span>
-    <div class="toast-actions">
-      <button class="glass-btn t-micro" id="toastCycleBtn">Switch</button>
-      <button class="glass-btn t-micro" id="toastUndoBtn">Undo</button>
+  <!-- Floating Bottom Command Bar -->
+  <div class="command-dock">
+    <div class="command-dock-inner">
+      <div class="hint-pill" id="hintPill">Try: chai 150 or borrowed 5000</div>
+
+      <div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+        <div class="toast-left">
+          <span class="toast-text" id="toastSummary">Added 150 PKR</span>
+          <button type="button" class="toast-cat-switch tactile" id="toastCatSwitch" title="Tap to switch category">Needs ↻</button>
+        </div>
+        <button type="button" class="toast-undo-btn tactile" id="toastUndoBtn">Undo</button>
+      </div>
+
+      <form class="command-bar" id="commandForm" autocomplete="off">
+        <button type="button" class="mic-btn tactile" id="micBtn" aria-label="Voice Command">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <input
+          type="text"
+          class="cmd-input"
+          id="commandInput"
+          placeholder="chai 150, burger 1.2k, save 2k..."
+          enterkeyhint="send"
+          autocomplete="off"
+          autocorrect="off"
+        />
+        <button type="submit" class="send-btn tactile">Send</button>
+      </form>
     </div>
   </div>
 
-  <!-- Sticky Floating Command Bar -->
-  <div class="cmd-wrap">
-    <div class="cmd-bar" id="cmdBar">
-      <button class="mic-btn" id="micBtn" aria-label="Voice Command">🎤</button>
-      <input class="cmd-input" id="cmdInput" type="text" placeholder="e.g. biryani 350 or udhar 2k" enterkeyhint="send" />
-      <button class="send-btn t-body" id="sendBtn">Add</button>
+  <!-- 6. Settings / Data Drawer -->
+  <div class="drawer-backdrop" id="settingsDrawer" aria-hidden="true">
+    <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="Settings and Data">
+      <div class="drawer-handle"></div>
+      <div class="drawer-header">
+        <h2 class="drawer-title">Budget, Backup &amp; Reset</h2>
+        <button type="button" class="icon-btn tactile" id="closeSettingsBtn" aria-label="Close Settings">✕</button>
+      </div>
+
+      <!-- Night / Light Appearance Selector -->
+      <div class="field">
+        <label>Appearance</label>
+        <div class="theme-segment" role="group" aria-label="Theme Mode">
+          <button type="button" class="theme-seg-btn tactile" id="themeNightBtn" aria-pressed="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>Night</span>
+          </button>
+          <button type="button" class="theme-seg-btn tactile" id="themeLightBtn" aria-pressed="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="12" y1="2" x2="12" y2="4"></line>
+              <line x1="12" y1="20" x2="12" y2="22"></line>
+              <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+              <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+              <line x1="2" y1="12" x2="4" y2="12"></line>
+              <line x1="20" y1="12" x2="22" y2="12"></line>
+              <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+              <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+            </svg>
+            <span>Light</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="budgetForm" class="form-grid">
+        <div class="field full">
+          <label for="inputAllowance">Monthly Allowance (PKR)</label>
+          <input type="number" id="inputAllowance" inputmode="numeric" min="0" step="100" required />
+        </div>
+        <div class="field">
+          <label for="inputRent">Hostel Rent (PKR)</label>
+          <input type="number" id="inputRent" inputmode="numeric" min="0" step="100" required />
+        </div>
+        <div class="field">
+          <label for="inputHardCap">Hard Spend Cap (PKR)</label>
+          <input type="number" id="inputHardCap" inputmode="numeric" min="0" step="100" required />
+        </div>
+        <div class="field full">
+          <div class="buffer-preview">
+            <span>Calculated Auto-Buffer</span>
+            <strong id="previewBufferVal">13,000 PKR</strong>
+          </div>
+        </div>
+        <div class="field full">
+          <button type="submit" class="pill-btn primary tactile">Save Monthly Budget</button>
+        </div>
+      </form>
+
+      <div class="drawer-actions">
+        <button type="button" class="pill-btn tactile" id="exportJsonBtn">Export JSON</button>
+        <button type="button" class="pill-btn tactile" id="exportCsvBtn">Export CSV</button>
+        <button type="button" class="pill-btn tactile" id="importJsonBtn" style="grid-column: 1 / -1;">Import JSON Backup</button>
+        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+        <button type="button" class="pill-btn danger tactile" id="resetMonthBtn">Reset Month Now</button>
+      </div>
+
+      <div class="history-section" id="historySection">
+        <div class="section-header" style="margin-bottom: 0;">
+          <h3 class="section-title">Archived Months</h3>
+          <span class="section-sub" id="historyCountLabel">0 saved</span>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+
+      <p class="drawer-note">
+        100% offline &amp; private. Resetting archives your monthly summary to localStorage before clearing active entries.
+      </p>
     </div>
   </div>
 
-  <!-- Settings Modal -->
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal-sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h2 class="t-title" style="margin:0;">Settings & Data</h2>
-        <button class="glass-btn icon-only" id="closeSettings">✕</button>
-      </div>
-
-      <div class="field">
-        <label class="t-micro hint-text" for="inAllowance">Monthly Allowance (PKR)</label>
-        <input id="inAllowance" type="number" inputmode="numeric" />
-      </div>
-      <div class="field">
-        <label class="t-micro hint-text" for="inRent">Hostel Rent (PKR)</label>
-        <input id="inRent" type="number" inputmode="numeric" />
-      </div>
-      <div class="field">
-        <label class="t-micro hint-text" for="inCap">Hard Spend Cap (PKR)</label>
-        <input id="inCap" type="number" inputmode="numeric" />
-      </div>
-      <button class="action-btn primary" id="saveBudgetBtn">Save Budget</button>
-
-      <div class="btn-row">
-        <button class="action-btn" id="exportJsonBtn">Export JSON</button>
-        <button class="action-btn" id="exportCsvBtn">Export CSV</button>
-      </div>
-      <div class="btn-row">
-        <button class="action-btn" id="importJsonBtn">Import JSON</button>
-        <button class="action-btn danger" id="resetMonthBtn">Reset Month</button>
-      </div>
-      <input type="file" id="importFileInput" accept=".json" style="display:none;" />
-      <div class="t-body hint-text" id="historySummary">Archived months: 0</div>
-    </div>
-  </div>
-
-  <!-- New Month Modal -->
-  <div class="modal-backdrop" id="newMonthModal">
-    <div class="modal-sheet">
-      <h2 class="t-title" style="margin:0;">New Month Detected</h2>
-      <p class="t-body hint-text" style="margin:0;">Archive last month’s totals and reset your tracker cleanly for the 1st?</p>
-      <div class="btn-row">
-        <button class="action-btn" id="dismissNewMonth">Later</button>
-        <button class="action-btn primary" id="confirmNewMonth">Archive & Reset</button>
+  <!-- New Month Auto-Detect Modal -->
+  <div class="modal-backdrop" id="newMonthModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="newMonthModalTitle">
+      <span class="modal-eyebrow">1st-of-Month Check</span>
+      <h2 class="modal-title" id="newMonthModalTitle">New month detected! Archive last month &amp; reset for the 1st?</h2>
+      <div class="modal-summary-grid" id="newMonthSummaryGrid"></div>
+      <p class="modal-desc" id="newMonthModalDesc">
+        Your previous month summary will be safely saved to local history before active transactions are cleared.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="pill-btn primary tactile" id="confirmArchiveResetBtn">Archive &amp; Reset for New Month</button>
+        <button type="button" class="pill-btn tactile" id="dismissNewMonthBtn">Keep Current Data for Now</button>
       </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'pocket_amoled_state_v2';
-    const THEME_KEY = 'pocket_amoled_theme';
+    (() => {
+      'use strict';
 
-    const DEFAULT_STATE = {
-      monthKey: currentMonthKey(),
-      budget: { allowance: 60000, rent: 32000, cap: 15000 },
-      transactions: [],
-      history: []
-    };
+      /* =========================================================
+         1. SAFE STORAGE WRAPPER (NEVER THROWS IN PRIVATE BROWSING)
+      ========================================================= */
+      const STORAGE_KEY = 'pocketamoled_state_v1';
+      const THEME_KEY = 'pocketamoled_theme_v1';
+      const memoryFallback = Object.create(null);
 
-    const KEYWORDS = {
-      borrowed: ['borrow', 'borrowed', 'udhaar', 'udhar', 'extra', 'ghar se', 'abbu', 'ammi', 'home', 'loan', 'manga'],
-      savings: ['save', 'saving', 'savings', 'bachat', 'buffer', 'keep', 'side', 'deposit', 'jar', 'emergency'],
-      wants: ['burger', 'pizza', 'coffee', 'ice cream', 'cafe', 'outing', 'cinema', 'movie', 'game', 'topup', 'jacket', 'shirt', 'shoes', 'kapray', 'shopping', 'snack', 'fries', 'drink', 'cold drink', 'soda', 'treat', 'party', 'hangout'],
-      needs: ['food', 'khana', 'roti', 'chai', 'nashta', 'lunch', 'dinner', 'biryani', 'grocery', 'hostel', 'bill', 'rent', 'laundry', 'medicine', 'dawai', 'petrol', 'ride', 'indrive', 'yango', 'bus', 'uni', 'print', 'stationery', 'copy', 'book', 'mobile', 'load', 'package', 'wifi', 'net', 'hair', 'haircut', 'shave']
-    };
+      const safeStorage = (() => {
+        let persistent = false;
+        let nativeStore = null;
 
-    const CATEGORY_ORDER = ['needs', 'wants', 'savings', 'others', 'borrowed'];
+        try {
+          nativeStore = window.localStorage;
+          const probeKey = '__pocketamoled_probe__';
+          nativeStore.setItem(probeKey, '1');
+          nativeStore.removeItem(probeKey);
+          persistent = true;
+        } catch {
+          persistent = false;
+          nativeStore = null;
+        }
 
-    function currentMonthKey(d = new Date()) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    }
+        return {
+          isPersistent() {
+            return persistent;
+          },
+          getItem(key) {
+            if (persistent && nativeStore) {
+              try {
+                return nativeStore.getItem(key);
+              } catch {
+                persistent = false;
+              }
+            }
+            return Object.prototype.hasOwnProperty.call(memoryFallback, key)
+              ? memoryFallback[key]
+              : null;
+          },
+          setItem(key, value) {
+            memoryFallback[key] = value;
+            if (persistent && nativeStore) {
+              try {
+                nativeStore.setItem(key, value);
+                return true;
+              } catch {
+                persistent = false;
+                return false;
+              }
+            }
+            return false;
+          }
+        };
+      })();
 
-    function safeRead(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
+      /* =========================================================
+         2. CONSTANTS, KEYWORD DICTIONARIES & DEFAULT STATE
+      ========================================================= */
+      const CATEGORY_ORDER = ['needs', 'wants', 'savings', 'borrowed', 'others'];
+      const CATEGORY_META = {
+        needs:    { label: 'Needs',    type: 'expense',  pillClass: 'cat-needs' },
+        wants:    { label: 'Wants',    type: 'expense',  pillClass: 'cat-wants' },
+        savings:  { label: 'Savings',  type: 'saving',   pillClass: 'cat-savings' },
+        borrowed: { label: 'Borrowed', type: 'borrowed', pillClass: 'cat-borrowed' },
+        others:   { label: 'Others',   type: 'expense',  pillClass: 'cat-others' }
+      };
+
+      const KEYWORDS = {
+        borrowed: [
+          'ghar se', 'borrowed', 'borrow', 'udhaar', 'udhar', 'extra',
+          'abbu', 'ammi', 'home', 'loan', 'manga'
+        ],
+        savings: [
+          'savings', 'saving', 'saved', 'save', 'bachat', 'buffer',
+          'keep', 'side', 'deposit', 'jar', 'emergency'
+        ],
+        wants: [
+          'ice cream', 'cold drink', 'burger', 'pizza', 'coffee', 'cafe',
+          'outing', 'cinema', 'movie', 'game', 'topup', 'top up', 'jacket',
+          'shirt', 'shoes', 'kapray', 'shopping', 'snack', 'fries', 'drink',
+          'soda', 'treat', 'party', 'hangout'
+        ],
+        needs: [
+          'food', 'khana', 'roti', 'chai', 'nashta', 'lunch', 'dinner',
+          'biryani', 'grocery', 'groceries', 'hostel', 'bill', 'rent',
+          'laundry', 'medicine', 'dawai', 'petrol', 'ride', 'indrive',
+          'yango', 'bus', 'uni', 'print', 'stationery', 'copy', 'book',
+          'mobile', 'load', 'package', 'wifi', 'net', 'haircut', 'hair',
+          'shave'
+        ]
+      };
+
+      function getCurrentMonthKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        return `${y}-${m}`;
       }
-    }
 
-    function safeWrite(key, value) {
-      try {
-        localStorage.setItem(key, JSON.stringify(value));
-      } catch {
-        /* ignore private-mode quota errors */
+      function formatMonthKeyLabel(monthKey) {
+        const parts = String(monthKey || getCurrentMonthKey()).split('-').map(Number);
+        if (!parts[0] || !parts[1]) {
+          return new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+        return new Date(parts[0], parts[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
       }
-    }
 
-    let state = Object.assign({}, DEFAULT_STATE, safeRead(STORAGE_KEY, {}));
-    let lastTxId = null;
-    let toastTimer = null;
+      function createDefaultState() {
+        return {
+          activeMonthKey: getCurrentMonthKey(),
+          settings: {
+            allowance: 60000,
+            hostelRent: 32000,
+            rentDeducted: true,
+            hardSpendCap: 15000
+          },
+          transactions: [],
+          history: []
+        };
+      }
 
-    function saveState() {
-      safeWrite(STORAGE_KEY, state);
-    }
+      let state = loadState();
+      let currentTheme = safeStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+      let lastAddedTxId = null;
+      let toastTimer = null;
+      let hintTimer = null;
+      let resetConfirmTimer = null;
+      let isResetConfirming = false;
+      let dismissedMonthPromptKey = null;
 
-    function fmt(n) {
-      return Math.round(n).toLocaleString('en-PK') + ' PKR';
-    }
+      /* =========================================================
+         3. DOM REFERENCES
+      ========================================================= */
+      const els = {
+        themeColorMeta: document.getElementById('themeColorMeta'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeNightBtn: document.getElementById('themeNightBtn'),
+        themeLightBtn: document.getElementById('themeLightBtn'),
 
-    /* Night / Light Theme */
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      const isDark = theme === 'dark';
-      document.getElementById('themeToggle').textContent = isDark ? '🌙' : '☀️';
-      document.getElementById('metaThemeColor').setAttribute('content', isDark ? '#000000' : '#f1f5f9');
-      try { localStorage.setItem(THEME_KEY, theme); } catch {}
-    }
+        heroZone: document.getElementById('heroZone'),
+        monthYearLabel: document.getElementById('monthYearLabel'),
+        safeDailyPill: document.getElementById('safeDailyPill'),
+        safeDailyText: document.getElementById('safeDailyText'),
+        heroSafeValue: document.getElementById('heroSafeValue'),
+        heroSafeMeta: document.getElementById('heroSafeMeta'),
+        paceArcProgress: document.getElementById('paceArcProgress'),
+        paceTargetDot: document.getElementById('paceTargetDot'),
+        paceNowHalo: document.getElementById('paceNowHalo'),
+        paceNowDot: document.getElementById('paceNowDot'),
+        paceStartLabel: document.getElementById('paceStartLabel'),
+        paceCenterLabel: document.getElementById('paceCenterLabel'),
+        paceEndLabel: document.getElementById('paceEndLabel'),
 
-    const savedTheme = (() => {
-      try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch { return 'dark'; }
-    })();
-    applyTheme(savedTheme);
+        storageNotice: document.getElementById('storageNotice'),
+        capAlertBanner: document.getElementById('capAlertBanner'),
+        capAlertIcon: document.getElementById('capAlertIcon'),
+        capAlertTitle: document.getElementById('capAlertTitle'),
+        capAlertDesc: document.getElementById('capAlertDesc'),
 
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      applyTheme(next);
-    });
+        capLeftValue: document.getElementById('capLeftValue'),
+        capLeftPct: document.getElementById('capLeftPct'),
+        allowanceVal: document.getElementById('allowanceVal'),
+        rentVal: document.getElementById('rentVal'),
+        rentToggle: document.getElementById('rentToggle'),
+        remainingPoolVal: document.getElementById('remainingPoolVal'),
+        daysLeftBadge: document.getElementById('daysLeftBadge'),
+        hardCapSplitVal: document.getElementById('hardCapSplitVal'),
+        spentOfCapVal: document.getElementById('spentOfCapVal'),
+        bufferStatusTag: document.getElementById('bufferStatusTag'),
+        bufferSplitVal: document.getElementById('bufferSplitVal'),
+        bufferExtraSub: document.getElementById('bufferExtraSub'),
 
-    /* Command Parser (Offline English + Roman Urdu) */
-    function parseCommand(rawText) {
-      const text = rawText.trim();
-      if (!text) return null;
+        leakCard: document.getElementById('leakCard'),
+        leakStatusBadge: document.getElementById('leakStatusBadge'),
+        leakTotalValue: document.getElementById('leakTotalValue'),
+        leakReminderBadge: document.getElementById('leakReminderBadge'),
+        leakReminderText: document.getElementById('leakReminderText'),
+        toggleBorrowBtn: document.getElementById('toggleBorrowBtn'),
+        quickBorrowPanel: document.getElementById('quickBorrowPanel'),
+        quickBorrowForm: document.getElementById('quickBorrowForm'),
+        quickBorrowInput: document.getElementById('quickBorrowInput'),
 
-      const amtMatch = text.match(/(?:rs\.?|pkr)?\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(k)?/i);
-      if (!amtMatch) return null;
+        bucketHeaderSub: document.getElementById('bucketHeaderSub'),
+        bucketNeedsVal: document.getElementById('bucketNeedsVal'),
+        bucketWantsVal: document.getElementById('bucketWantsVal'),
+        bucketSavingsVal: document.getElementById('bucketSavingsVal'),
+        bucketOthersVal: document.getElementById('bucketOthersVal'),
+        barNeeds: document.getElementById('barNeeds'),
+        barWants: document.getElementById('barWants'),
+        barSavings: document.getElementById('barSavings'),
+        barOthers: document.getElementById('barOthers'),
 
-      let amount = parseFloat(amtMatch[1].replace(/,/g, ''));
-      if (amtMatch[2]) amount *= 1000;
-      if (!isFinite(amount) || amount <= 0) return null;
+        txCountLabel: document.getElementById('txCountLabel'),
+        activityList: document.getElementById('activityList'),
 
-      const lower = text.toLowerCase();
-      let category = 'others';
-      for (const cat of ['borrowed', 'savings', 'wants', 'needs']) {
-        if (KEYWORDS[cat].some((kw) => lower.includes(kw))) {
-          category = cat;
-          break;
+        commandForm: document.getElementById('commandForm'),
+        commandInput: document.getElementById('commandInput'),
+        micBtn: document.getElementById('micBtn'),
+        hintPill: document.getElementById('hintPill'),
+        undoToast: document.getElementById('undoToast'),
+        toastSummary: document.getElementById('toastSummary'),
+        toastCatSwitch: document.getElementById('toastCatSwitch'),
+        toastUndoBtn: document.getElementById('toastUndoBtn'),
+
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsDrawer: document.getElementById('settingsDrawer'),
+        budgetForm: document.getElementById('budgetForm'),
+        inputAllowance: document.getElementById('inputAllowance'),
+        inputRent: document.getElementById('inputRent'),
+        inputHardCap: document.getElementById('inputHardCap'),
+        previewBufferVal: document.getElementById('previewBufferVal'),
+        exportJsonBtn: document.getElementById('exportJsonBtn'),
+        exportCsvBtn: document.getElementById('exportCsvBtn'),
+        importJsonBtn: document.getElementById('importJsonBtn'),
+        importFileInput: document.getElementById('importFileInput'),
+        resetMonthBtn: document.getElementById('resetMonthBtn'),
+        historySection: document.getElementById('historySection'),
+        historyCountLabel: document.getElementById('historyCountLabel'),
+        historyList: document.getElementById('historyList'),
+
+        newMonthModal: document.getElementById('newMonthModal'),
+        newMonthSummaryGrid: document.getElementById('newMonthSummaryGrid'),
+        newMonthModalDesc: document.getElementById('newMonthModalDesc'),
+        confirmArchiveResetBtn: document.getElementById('confirmArchiveResetBtn'),
+        dismissNewMonthBtn: document.getElementById('dismissNewMonthBtn')
+      };
+
+      /* =========================================================
+         4. THEME CONTROLLER + STATE LOAD / SAVE
+      ========================================================= */
+      function applyTheme(theme, persist = false) {
+        currentTheme = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', currentTheme);
+
+        if (els.themeColorMeta) {
+          els.themeColorMeta.setAttribute('content', currentTheme === 'light' ? '#f4f6f9' : '#000000');
+        }
+
+        const isLight = currentTheme === 'light';
+        els.themeToggleBtn.setAttribute('aria-label', isLight ? 'Switch to Night mode' : 'Switch to Light mode');
+        els.themeToggleBtn.setAttribute('title', isLight ? 'Switch to Night mode' : 'Switch to Light mode');
+
+        els.themeNightBtn.classList.toggle('active', !isLight);
+        els.themeNightBtn.setAttribute('aria-pressed', String(!isLight));
+        els.themeLightBtn.classList.toggle('active', isLight);
+        els.themeLightBtn.setAttribute('aria-pressed', String(isLight));
+
+        if (persist) {
+          const ok = safeStorage.setItem(THEME_KEY, currentTheme);
+          if (!ok && els.storageNotice) {
+            els.storageNotice.classList.add('visible');
+          }
         }
       }
 
-      const note = text.replace(amtMatch[0], '').trim() || category.charAt(0).toUpperCase() + category.slice(1);
-      return { amount: Math.round(amount), category, note };
-    }
+      function loadState() {
+        const defaults = createDefaultState();
+        try {
+          const raw = safeStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaults;
+          const parsed = JSON.parse(raw);
 
-    function addTransaction(rawText) {
-      const parsed = parseCommand(rawText);
-      const cmdBar = document.getElementById('cmdBar');
-      if (!parsed) {
-        cmdBar.classList.remove('shake');
-        void cmdBar.offsetWidth;
-        cmdBar.classList.add('shake');
-        document.getElementById('cmdInput').placeholder = 'Try: chai 150 or borrowed 5000';
-        return;
-      }
+          let inferredMonthKey = parsed?.activeMonthKey;
+          if (!inferredMonthKey) {
+            const latestTx = Array.isArray(parsed?.transactions) && parsed.transactions[0];
+            inferredMonthKey = latestTx?.timestamp
+              ? getCurrentMonthKey(new Date(latestTx.timestamp))
+              : defaults.activeMonthKey;
+          }
 
-      const tx = {
-        id: String(Date.now()),
-        amount: parsed.amount,
-        category: parsed.category,
-        note: parsed.note,
-        ts: new Date().toISOString()
-      };
-      state.transactions.unshift(tx);
-      saveState();
-      lastTxId = tx.id;
-      document.getElementById('cmdInput').value = '';
-      render();
-      showToast(`Added ${fmt(tx.amount)} → ${tx.category.toUpperCase()}`);
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('undoToast');
-      document.getElementById('toastText').textContent = msg;
-      toast.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
-    }
-
-    document.getElementById('toastUndoBtn').addEventListener('click', () => {
-      if (!lastTxId) return;
-      state.transactions = state.transactions.filter((t) => t.id !== lastTxId);
-      saveState();
-      lastTxId = null;
-      document.getElementById('undoToast').classList.remove('show');
-      render();
-    });
-
-    document.getElementById('toastCycleBtn').addEventListener('click', () => {
-      const tx = state.transactions.find((t) => t.id === lastTxId);
-      if (!tx) return;
-      const idx = CATEGORY_ORDER.indexOf(tx.category);
-      tx.category = CATEGORY_ORDER[(idx + 1) % CATEGORY_ORDER.length];
-      saveState();
-      render();
-      showToast(`Moved to ${tx.category.toUpperCase()}`);
-    });
-
-    /* Render Dashboard */
-    function render() {
-      const now = new Date();
-      const monthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
-      document.getElementById('monthLabel').textContent = monthName;
-
-      const { allowance, rent, cap } = state.budget;
-      const autoBuffer = Math.max(0, allowance - rent - cap);
-
-      const totals = { needs: 0, wants: 0, savings: 0, others: 0, borrowed: 0 };
-      const todayKey = now.toISOString().slice(0, 10);
-      let spentToday = 0;
-
-      for (const tx of state.transactions) {
-        if (totals[tx.category] !== undefined) totals[tx.category] += tx.amount;
-        if (['needs', 'wants', 'others'].includes(tx.category) && tx.ts.slice(0, 10) === todayKey) {
-          spentToday += tx.amount;
+          return {
+            activeMonthKey: String(inferredMonthKey),
+            settings: {
+              allowance: Number(parsed?.settings?.allowance ?? defaults.settings.allowance),
+              hostelRent: Number(parsed?.settings?.hostelRent ?? defaults.settings.hostelRent),
+              rentDeducted: Boolean(parsed?.settings?.rentDeducted ?? defaults.settings.rentDeducted),
+              hardSpendCap: Number(parsed?.settings?.hardSpendCap ?? defaults.settings.hardSpendCap)
+            },
+            transactions: Array.isArray(parsed?.transactions) ? parsed.transactions : [],
+            history: Array.isArray(parsed?.history) ? parsed.history : []
+          };
+        } catch {
+          return defaults;
         }
       }
 
-      const spentTotal = totals.needs + totals.wants + totals.others;
-      const capLeft = cap - spentTotal;
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
-      const safeDaily = Math.max(0, Math.floor(capLeft / daysLeft));
-      const pct = cap > 0 ? Math.min(100, (spentTotal / cap) * 100) : 0;
-
-      /* Hero & Ambient State */
-      const hero = document.getElementById('hero');
-      const pill = document.getElementById('statusPill');
-      const alertBanner = document.getElementById('alertBanner');
-      const alertText = document.getElementById('alertText');
-      const arc = document.getElementById('horizonProgress');
-
-      hero.className = 'hero';
-      pill.className = 't-micro status-pill';
-      alertBanner.className = 'alert-banner t-body';
-
-      const dashLen = 380;
-      arc.style.strokeDashoffset = String(dashLen - (dashLen * Math.min(1, pct / 100)));
-
-      if (pct >= 90 || capLeft < 0) {
-        hero.classList.add('state-danger');
-        pill.classList.add('danger');
-        pill.textContent = capLeft < 0 ? 'OVER CAP' : '90%+ CAP';
-        arc.style.stroke = '#f43f5e';
-        alertBanner.classList.add('show', 'danger');
-        alertText.textContent = capLeft < 0
-          ? `Over 15k cap by ${fmt(Math.abs(capLeft))}. Protect your auto-buffer.`
-          : `At ${Math.round(pct)}% of your hard cap. Hold spending today.`;
-      } else if (pct >= 75 || (spentToday > safeDaily && safeDaily > 0)) {
-        hero.classList.add('state-warn');
-        pill.classList.add('warn');
-        pill.textContent = spentToday > safeDaily ? `OVER TODAY BY ${fmt(spentToday - safeDaily)}` : '75% CAP';
-        arc.style.stroke = '#f59e0b';
-        alertBanner.classList.add('show');
-        alertText.textContent = `At ${Math.round(pct)}% of your hard cap (${fmt(spentTotal)} spent).`;
-      } else {
-        pill.textContent = 'ON TRACK';
-        arc.style.stroke = '#34d399';
+      function saveState() {
+        const ok = safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!ok && els.storageNotice) {
+          els.storageNotice.classList.add('visible');
+        }
       }
 
-      document.getElementById('dailySafeVal').textContent = fmt(safeDaily);
-      document.getElementById('dailySafeSub').textContent = `Safe daily spend · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
-
-      /* Summary Tiles */
-      document.getElementById('valAllowance').textContent = fmt(allowance);
-      document.getElementById('valRent').textContent = fmt(rent);
-      document.getElementById('valCapLeft').textContent = fmt(capLeft);
-      document.getElementById('valCapLeft').style.color = capLeft < 0 ? 'var(--danger)' : 'var(--text)';
-      document.getElementById('valBuffer').textContent = fmt(autoBuffer + totals.savings);
-
-      /* Borrowed Leak Counter */
-      const leakCard = document.getElementById('leakCard');
-      document.getElementById('valBorrowed').textContent = fmt(totals.borrowed);
-      if (totals.borrowed > 0) {
-        leakCard.classList.add('active');
-        document.getElementById('leakSub').textContent = `Avoid ${fmt(totals.borrowed)} extra next month.`;
-      } else {
-        leakCard.classList.remove('active');
-        document.getElementById('leakSub').textContent = 'Zero leaks this month.';
+      /* =========================================================
+         5. OFFLINE INSTANT COMMAND PARSER (ENGLISH + ROMAN URDU)
+      ========================================================= */
+      function normalizeSpokenNumbers(text) {
+        return text
+          .replace(/(\d+(?:\.\d+)?)\s*(?:thousand|hazaar|hazar)\b/gi, (_, n) => String(Math.round(parseFloat(n) * 1000)))
+          .replace(/(\d+(?:\.\d+)?)\s*(?:hundred|sau|so)\b/gi, (_, n) => String(Math.round(parseFloat(n) * 100)));
       }
 
-      /* Buckets */
-      const barMax = Math.max(1, cap);
-      const setBucket = (idVal, idBar, val) => {
-        document.getElementById(idVal).textContent = fmt(val);
-        document.getElementById(idBar).style.width = `${Math.min(100, (val / barMax) * 100)}%`;
-      };
-      setBucket('bNeedsVal', 'bNeedsBar', totals.needs);
-      setBucket('bWantsVal', 'bWantsBar', totals.wants);
-      setBucket('bSavingsVal', 'bSavingsBar', totals.savings);
-      setBucket('bOthersVal', 'bOthersBar', totals.others);
+      function extractAmountAndNote(rawText) {
+        const trimmed = rawText.trim();
+        if (!trimmed) return null;
 
-      /* Activity Feed */
-      const txList = document.getElementById('txList');
-      document.getElementById('txCount').textContent = `${state.transactions.length} items`;
-      if (state.transactions.length === 0) {
-        txList.innerHTML = `<div class="empty-state t-body">Type or tap mic: “chai 150”, “burger 1.2k”, “borrowed 5000”</div>`;
-      } else {
-        txList.innerHTML = state.transactions.slice(0, 30).map((tx) => {
-          const d = new Date(tx.ts);
-          const timeStr = d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short' });
-          const color = tx.category === 'borrowed' ? 'var(--danger)' : tx.category === 'savings' ? 'var(--ok)' : 'var(--text)';
-          return `
-            <div class="tx-item">
-              <div class="tx-left">
-                <span class="t-body tx-note">${escapeHtml(tx.note)}</span>
-                <span class="t-micro tx-meta">${tx.category} · ${timeStr}</span>
-              </div>
-              <div class="tx-right">
-                <span class="t-metric" style="color:${color};">${fmt(tx.amount)}</span>
-                <button class="del-btn" data-del="${tx.id}" aria-label="Delete">✕</button>
+        const working = normalizeSpokenNumbers(trimmed);
+        const candidates = [];
+
+        const amountRegex = /(?:(?:rs\.?|pkr|rupees?)\s*)?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(k\b|\/-|(?:rs\.?|pkr|rupees?)\b))?/gi;
+        let match;
+
+        while ((match = amountRegex.exec(working)) !== null) {
+          const fullMatch = match[0];
+          const numStr = match[1].replace(/,/g, '');
+          const suffix = (match[2] || '').trim().toLowerCase();
+
+          const hasCurrencyPrefix = /^(?:rs\.?|pkr|rupees?)/i.test(fullMatch.trim());
+          const hasK = suffix === 'k';
+          const hasCurrencySuffix = suffix === '/-' || /^(?:rs\.?|pkr|rupees?)$/i.test(suffix);
+          const hasComma = match[1].includes(',');
+
+          let value = parseFloat(numStr);
+          if (!Number.isFinite(value) || value <= 0) continue;
+          if (hasK) value *= 1000;
+          value = Math.round(value);
+
+          let priority = 1;
+          if (hasK || hasCurrencyPrefix || hasCurrencySuffix) priority = 3;
+          else if (hasComma) priority = 2;
+
+          candidates.push({
+            value,
+            priority,
+            index: match.index,
+            length: fullMatch.length
+          });
+        }
+
+        if (candidates.length === 0) return null;
+
+        candidates.sort((a, b) => {
+          if (b.priority !== a.priority) return b.priority - a.priority;
+          if (b.value !== a.value) return b.value - a.value;
+          return b.index - a.index;
+        });
+
+        const chosen = candidates[0];
+
+        const note = (
+          working.slice(0, chosen.index) + ' ' + working.slice(chosen.index + chosen.length)
+        )
+          .replace(/\b(?:rs\.?|pkr|rupees?)\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .replace(/^[\s\-–:,/]+|[\s\-–:,/]+$/g, '')
+          .trim();
+
+        return { amount: chosen.value, cleanNote: note };
+      }
+
+      function detectCategory(rawText) {
+        const normalized = rawText
+          .toLowerCase()
+          .replace(/[^\w\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        const hasKeyword = (list) => {
+          for (const kw of list) {
+            const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const regex = new RegExp(`(?:^|\\s)${escaped}s?(?:$|\\s)`, 'i');
+            if (regex.test(normalized)) return true;
+          }
+          return false;
+        };
+
+        if (hasKeyword(KEYWORDS.borrowed)) return 'borrowed';
+        if (hasKeyword(KEYWORDS.savings)) return 'savings';
+        if (hasKeyword(KEYWORDS.wants)) return 'wants';
+        if (hasKeyword(KEYWORDS.needs)) return 'needs';
+        return 'others';
+      }
+
+      function parseCommand(rawText, forcedCategory = null) {
+        const extracted = extractAmountAndNote(rawText);
+        if (!extracted) return null;
+
+        const category = forcedCategory || detectCategory(rawText);
+        let note = extracted.cleanNote;
+
+        if (!note) {
+          note = CATEGORY_META[category].label;
+        } else {
+          note = note.charAt(0).toUpperCase() + note.slice(1);
+        }
+
+        return {
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          amount: extracted.amount,
+          category,
+          type: CATEGORY_META[category].type,
+          note,
+          raw: rawText.trim(),
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      /* =========================================================
+         6. METRICS ENGINE (SAFE DAILY SPEND & LIMIT ALERTS)
+      ========================================================= */
+      function formatPKR(num) {
+        const rounded = Math.round(Number(num) || 0);
+        try {
+          return rounded.toLocaleString('en-PK');
+        } catch {
+          return rounded.toLocaleString('en-US');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function isSameLocalDay(isoStr, refDate = new Date()) {
+        const d = new Date(isoStr);
+        return (
+          d.getFullYear() === refDate.getFullYear() &&
+          d.getMonth() === refDate.getMonth() &&
+          d.getDate() === refDate.getDate()
+        );
+      }
+
+      function formatTimestamp(isoStr) {
+        const d = new Date(isoStr);
+        const now = new Date();
+        const timePart = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        if (isSameLocalDay(isoStr, now)) return `Today, ${timePart}`;
+        const datePart = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        return `${datePart}, ${timePart}`;
+      }
+
+      function computeBudgetMetrics() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const remainingDays = Math.max(1, daysInMonth - now.getDate() + 1);
+        const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+        const { allowance, hostelRent, rentDeducted, hardSpendCap } = state.settings;
+        const totals = { needs: 0, wants: 0, savings: 0, borrowed: 0, others: 0 };
+        let borrowedCount = 0;
+        let spentToday = 0;
+
+        for (const tx of state.transactions) {
+          if (Object.prototype.hasOwnProperty.call(totals, tx.category)) {
+            totals[tx.category] += tx.amount;
+            if (tx.category === 'borrowed') borrowedCount++;
+            if (
+              (tx.category === 'needs' || tx.category === 'wants' || tx.category === 'others') &&
+              isSameLocalDay(tx.timestamp, now)
+            ) {
+              spentToday += tx.amount;
+            }
+          }
+        }
+
+        const effectiveRent = rentDeducted ? hostelRent : 0;
+        const remainingPool = allowance - effectiveRent;
+        const autoBuffer = Math.max(0, remainingPool - hardSpendCap);
+
+        const totalSpentThisMonth = totals.needs + totals.wants + totals.others;
+        const capLeft = hardSpendCap - totalSpentThisMonth;
+        const capUsagePct = hardSpendCap > 0 ? (totalSpentThisMonth / hardSpendCap) * 100 : 0;
+
+        // Formula: (hardSpendCap - totalSpentThisMonth) / remainingDaysInMonth
+        const safeDailyLive = Math.max(0, Math.floor((hardSpendCap - totalSpentThisMonth) / remainingDays));
+
+        // Today's safe limit evaluated from start of today
+        const spentBeforeToday = Math.max(0, totalSpentThisMonth - spentToday);
+        const todaysSafeLimit = Math.max(0, Math.floor((hardSpendCap - spentBeforeToday) / remainingDays));
+        const overTodayBy = Math.max(0, Math.round(spentToday - todaysSafeLimit));
+
+        const overCap = Math.max(0, totalSpentThisMonth - hardSpendCap);
+        const liveBuffer = autoBuffer + totals.savings - overCap;
+
+        return {
+          monthLabel,
+          daysInMonth,
+          remainingDays,
+          totals,
+          borrowedCount,
+          spentToday,
+          effectiveRent,
+          remainingPool,
+          autoBuffer,
+          totalSpentThisMonth,
+          capLeft,
+          capUsagePct,
+          safeDailyLive,
+          todaysSafeLimit,
+          overTodayBy,
+          overCap,
+          liveBuffer
+        };
+      }
+
+      /* =========================================================
+         7. DASHBOARD RENDERING
+      ========================================================= */
+      function render() {
+        const { allowance, hostelRent, rentDeducted, hardSpendCap } = state.settings;
+        const m = computeBudgetMetrics();
+
+        // Storage notice if Private Browsing blocked localStorage
+        els.storageNotice.classList.toggle('visible', !safeStorage.isPersistent());
+
+        // 1. Hero Safe Daily Spend, Compact Status Pill & Ambient Lighting
+        els.monthYearLabel.textContent = m.monthLabel;
+
+        let ambientState = 'safe';
+        let statusPillLabel = 'ON TRACK';
+
+        if (m.capLeft <= 0) {
+          ambientState = 'crimson';
+          statusPillLabel = m.capLeft < 0 ? 'CAP EXCEEDED' : 'CAP REACHED';
+        } else if (m.overTodayBy > 0) {
+          ambientState = 'crimson';
+          statusPillLabel = 'OVER TODAY';
+        } else if (hardSpendCap > 0 && m.capUsagePct >= 90) {
+          ambientState = 'crimson';
+          statusPillLabel = `${Math.round(m.capUsagePct)}% CAP`;
+        } else if (hardSpendCap > 0 && m.capUsagePct >= 75) {
+          ambientState = 'amber';
+          statusPillLabel = `${Math.round(m.capUsagePct)}% CAP`;
+        } else if (m.totals.borrowed > 0) {
+          ambientState = 'amber';
+          statusPillLabel = 'BORROWED LEAK';
+        }
+
+        els.heroZone.dataset.ambient = ambientState;
+        els.safeDailyPill.classList.remove('warn', 'danger');
+        if (ambientState === 'crimson') els.safeDailyPill.classList.add('danger');
+        else if (ambientState === 'amber') els.safeDailyPill.classList.add('warn');
+
+        els.safeDailyText.textContent = statusPillLabel;
+        els.heroSafeValue.textContent = formatPKR(m.safeDailyLive);
+
+        if (m.overTodayBy > 0) {
+          els.heroSafeMeta.textContent = `Over today's limit by ${formatPKR(m.overTodayBy)} PKR · ${m.remainingDays}d left`;
+        } else if (m.capLeft <= 0) {
+          els.heroSafeMeta.textContent = `Hard cap reached · ${m.remainingDays}d left in month`;
+        } else {
+          els.heroSafeMeta.textContent = `Today: ${formatPKR(m.spentToday)} PKR spent · ${m.remainingDays}d remaining`;
+        }
+
+        // 2. Cap Alert Banner (75% Amber / 90%+ Pulsing Crimson)
+        els.capAlertBanner.classList.remove('visible', 'amber', 'red');
+        if (hardSpendCap > 0 && m.capUsagePct >= 90) {
+          els.capAlertBanner.classList.add('visible', 'red');
+          els.capAlertIcon.textContent = '!';
+          if (m.capLeft < 0) {
+            els.capAlertTitle.textContent = `Cap Exceeded (${Math.round(m.capUsagePct)}%) — Buffer at Risk`;
+            els.capAlertDesc.textContent = `You are ${formatPKR(Math.abs(m.capLeft))} PKR over your ${formatPKR(hardSpendCap)} PKR cap. Pause non-essentials to protect your ${formatPKR(m.autoBuffer)} PKR auto-buffer.`;
+          } else {
+            els.capAlertTitle.textContent = `${Math.round(m.capUsagePct)}% of Cap Used — Protect Auto-Buffer`;
+            els.capAlertDesc.textContent = `Only ${formatPKR(m.capLeft)} PKR left in your ${formatPKR(hardSpendCap)} PKR cap. Hold the line to keep your ${formatPKR(m.autoBuffer)} PKR auto-buffer untouched.`;
+          }
+        } else if (hardSpendCap > 0 && m.capUsagePct >= 75) {
+          els.capAlertBanner.classList.add('visible', 'amber');
+          els.capAlertIcon.textContent = '!';
+          els.capAlertTitle.textContent = `${Math.round(m.capUsagePct)}% of Monthly Spend Cap Reached`;
+          els.capAlertDesc.textContent = `${formatPKR(m.totalSpentThisMonth)} of ${formatPKR(hardSpendCap)} PKR spent. Stick to ${formatPKR(m.safeDailyLive)} PKR/day for the next ${m.remainingDays} day${m.remainingDays > 1 ? 's' : ''}.`;
+        }
+
+        // 3. Horizon Arc Trajectory (Remaining Cap vs. Days Left) & Secondary Pool Telemetry
+        const pctLeft = hardSpendCap > 0 ? Math.max(0, Math.min(100, (m.capLeft / hardSpendCap) * 100)) : 0;
+        const remainingRatio = pctLeft / 100;
+        const spentRatio = 1 - remainingRatio;
+
+        const elapsedDays = Math.max(0, m.daysInMonth - m.remainingDays);
+        const timeRatio = m.daysInMonth > 1 ? Math.max(0, Math.min(1, elapsedDays / (m.daysInMonth - 1))) : 1;
+
+        const arcLen = els.paceArcProgress.getTotalLength() || 367;
+        els.paceArcProgress.style.strokeDasharray = `${arcLen} ${arcLen}`;
+        els.paceArcProgress.style.strokeDashoffset = `${arcLen * (1 - remainingRatio)}`;
+
+        // Quadratic Bézier point for horizon curve M 0 74 Q 180 12 360 74
+        const bezierPt = (t) => {
+          const c = Math.max(0.03, Math.min(0.97, t));
+          return { x: 360 * c, y: 74 - 124 * c + 124 * c * c };
+        };
+
+        const nowPt = bezierPt(spentRatio);
+        const targetPt = bezierPt(timeRatio);
+
+        els.paceNowDot.setAttribute('cx', nowPt.x.toFixed(1));
+        els.paceNowDot.setAttribute('cy', nowPt.y.toFixed(1));
+        els.paceNowHalo.setAttribute('cx', nowPt.x.toFixed(1));
+        els.paceNowHalo.setAttribute('cy', nowPt.y.toFixed(1));
+        els.paceTargetDot.setAttribute('cx', targetPt.x.toFixed(1));
+        els.paceTargetDot.setAttribute('cy', targetPt.y.toFixed(1));
+
+        els.paceStartLabel.textContent = `CAP ${formatPKR(hardSpendCap)}`;
+        els.paceCenterLabel.textContent = `PACE · ${m.remainingDays}D LEFT`;
+        els.paceEndLabel.textContent = `${formatPKR(Math.max(0, m.capLeft))} LEFT`;
+
+        // Secondary Pool Card bindings
+        els.capLeftValue.textContent = `${formatPKR(m.capLeft)} PKR`;
+        els.capLeftValue.style.color = m.capLeft < 0 ? 'var(--accent-danger-text)' : 'var(--text-primary)';
+        els.capLeftPct.textContent = m.capLeft < 0
+          ? `Over by ${formatPKR(Math.abs(m.capLeft))}`
+          : `${Math.round(pctLeft)}% cap left`;
+
+        els.allowanceVal.textContent = `${formatPKR(allowance)} PKR`;
+        els.rentToggle.checked = rentDeducted;
+        els.rentVal.textContent = rentDeducted ? `-${formatPKR(hostelRent)}` : 'Paused';
+        els.rentVal.style.color = rentDeducted ? 'var(--text-primary)' : 'var(--text-muted)';
+        els.remainingPoolVal.textContent = `${formatPKR(m.remainingPool)} PKR`;
+
+        els.daysLeftBadge.textContent = `${m.remainingDays}d`;
+        els.hardCapSplitVal.textContent = `${formatPKR(hardSpendCap)} PKR`;
+        els.spentOfCapVal.textContent = `Spent: ${formatPKR(m.totalSpentThisMonth)} · Today: ${formatPKR(m.spentToday)}`;
+
+        els.bufferSplitVal.textContent = `${formatPKR(m.liveBuffer)} PKR`;
+        if (m.overCap > 0) {
+          els.bufferStatusTag.textContent = 'Tapped';
+          els.bufferStatusTag.style.color = 'var(--accent-danger-text)';
+          els.bufferSplitVal.style.color = 'var(--accent-leak-text)';
+          els.bufferExtraSub.textContent = `-${formatPKR(m.overCap)} cap spillover`;
+        } else {
+          els.bufferStatusTag.textContent = 'Protected';
+          els.bufferStatusTag.style.color = 'var(--accent-savings-text)';
+          els.bufferSplitVal.style.color = 'var(--accent-savings-text)';
+          els.bufferExtraSub.textContent = `+${formatPKR(m.totals.savings)} PKR logged`;
+        }
+
+        // 4. Borrowed from Home (Leak Counter + Next-Month Avoidance Reminder)
+        els.leakTotalValue.textContent = `${formatPKR(m.totals.borrowed)} PKR`;
+        if (m.totals.borrowed > 0) {
+          els.leakCard.classList.add('has-leak');
+          els.leakStatusBadge.textContent = `${m.borrowedCount} Leak${m.borrowedCount > 1 ? 's' : ''} Active`;
+          els.leakReminderText.textContent = `Next month target: avoid ${formatPKR(m.totals.borrowed)} PKR in extra borrowing from home.`;
+        } else {
+          els.leakCard.classList.remove('has-leak');
+          els.leakStatusBadge.textContent = 'Zero Leaks';
+        }
+
+        // 5. 4 Bucket Trackers
+        els.bucketHeaderSub.textContent = `of ${formatPKR(hardSpendCap)} PKR cap`;
+        const spendDenom = Math.max(1, hardSpendCap);
+        const savingsDenom = Math.max(1, m.autoBuffer || hardSpendCap);
+
+        updateBucketUI(m.totals.needs, spendDenom, els.bucketNeedsVal, els.barNeeds);
+        updateBucketUI(m.totals.wants, spendDenom, els.bucketWantsVal, els.barWants);
+        updateBucketUI(m.totals.savings, savingsDenom, els.bucketSavingsVal, els.barSavings);
+        updateBucketUI(m.totals.others, spendDenom, els.bucketOthersVal, els.barOthers);
+
+        // 6. Recent Activity Feed & Archived History
+        const count = state.transactions.length;
+        els.txCountLabel.textContent = `${count} ${count === 1 ? 'entry' : 'entries'} · swipe or tap ×`;
+        renderActivityList();
+        renderHistoryList();
+      }
+
+      function updateBucketUI(value, denom, labelEl, barEl) {
+        const pct = Math.round((value / denom) * 100);
+        const widthPct = Math.min(100, (value / denom) * 100);
+        labelEl.innerHTML = `${formatPKR(value)} PKR <span>${pct}%</span>`;
+        barEl.style.width = `${widthPct}%`;
+      }
+
+      function renderActivityList() {
+        if (state.transactions.length === 0) {
+          els.activityList.innerHTML = `
+            <div class="empty-state">
+              <p class="empty-text">No entries yet. Tap a sample or use the mic:</p>
+              <div class="sample-chips">
+                <button type="button" class="chip-btn tactile" data-sample="chai 150">chai 150</button>
+                <button type="button" class="chip-btn tactile" data-sample="burger 1.2k">burger 1.2k</button>
+                <button type="button" class="chip-btn tactile" data-sample="save 2000">save 2000</button>
+                <button type="button" class="chip-btn tactile" data-sample="borrowed 5000">borrowed 5000</button>
               </div>
             </div>
           `;
-        }).join('');
-        txList.querySelectorAll('[data-del]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.transactions = state.transactions.filter((t) => t.id !== btn.getAttribute('data-del'));
-            saveState();
-            render();
+          return;
+        }
+
+        els.activityList.innerHTML = state.transactions
+          .map((tx) => {
+            const meta = CATEGORY_META[tx.category] || CATEGORY_META.others;
+            let amtClass = 'out';
+            let sign = '-';
+            if (tx.category === 'savings') {
+              amtClass = 'save';
+              sign = '+';
+            } else if (tx.category === 'borrowed') {
+              amtClass = 'leak';
+              sign = '+';
+            }
+
+            return `
+              <div class="tx-swipe-wrap" data-id="${escapeHtml(tx.id)}">
+                <div class="tx-delete-bg">Release to Delete</div>
+                <div class="tx-row">
+                  <div class="tx-left">
+                    <div class="tx-top-line">
+                      <button type="button" class="cat-pill ${meta.pillClass} tactile" data-cycle-id="${escapeHtml(tx.id)}" title="Tap to switch category">${meta.label}</button>
+                      <span class="tx-note">${escapeHtml(tx.note)}</span>
+                    </div>
+                    <span class="tx-time">${escapeHtml(formatTimestamp(tx.timestamp))}</span>
+                  </div>
+                  <div class="tx-right">
+                    <span class="tx-amount ${amtClass}">${sign}${formatPKR(tx.amount)}</span>
+                    <button type="button" class="tx-del-btn tactile" data-delete-id="${escapeHtml(tx.id)}" aria-label="Delete transaction">×</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        attachSwipeHandlers();
+      }
+
+      function renderHistoryList() {
+        if (!state.history || state.history.length === 0) {
+          els.historySection.classList.remove('visible');
+          return;
+        }
+
+        els.historySection.classList.add('visible');
+        els.historyCountLabel.textContent = `${state.history.length} saved`;
+
+        els.historyList.innerHTML = state.history
+          .map((entry) => `
+            <div class="history-row">
+              <div class="history-top">
+                <span>${escapeHtml(entry.monthLabel || formatMonthKeyLabel(entry.monthKey))}</span>
+                <span class="${entry.totalSpent > entry.hardSpendCap ? 'accent-danger-text' : 'accent-needs-text'}">
+                  Spent ${formatPKR(entry.totalSpent)} / ${formatPKR(entry.hardSpendCap)}
+                </span>
+              </div>
+              <div class="history-meta">
+                <span>Saved: ${formatPKR(entry.savings || 0)}</span>
+                <span>Buffer: ${formatPKR(entry.bufferFinal ?? 0)}</span>
+                <span class="${(entry.borrowed || 0) > 0 ? 'accent-leak-text' : 'accent-savings-text'}">
+                  Borrowed: ${formatPKR(entry.borrowed || 0)}
+                </span>
+              </div>
+            </div>
+          `)
+          .join('');
+      }
+
+      function addTransaction(rawText, forcedCategory = null) {
+        const tx = parseCommand(rawText, forcedCategory);
+        if (!tx) {
+          triggerCommandError('Try: chai 150 or borrowed 5000');
+          return false;
+        }
+
+        state.transactions.unshift(tx);
+        saveState();
+        render();
+        showUndoToast(tx);
+        return true;
+      }
+
+      function deleteTransaction(id) {
+        const beforeLen = state.transactions.length;
+        state.transactions = state.transactions.filter((tx) => tx.id !== id);
+        if (state.transactions.length !== beforeLen) {
+          saveState();
+          render();
+          if (lastAddedTxId === id) hideUndoToast();
+        }
+      }
+
+      function cycleTransactionCategory(id, refreshToast = false) {
+        const tx = state.transactions.find((item) => item.id === id);
+        if (!tx) return;
+
+        const currentIndex = CATEGORY_ORDER.indexOf(tx.category);
+        const nextCategory = CATEGORY_ORDER[(currentIndex + 1) % CATEGORY_ORDER.length];
+        tx.category = nextCategory;
+        tx.type = CATEGORY_META[nextCategory].type;
+
+        if (Object.values(CATEGORY_META).some((m) => m.label.toLowerCase() === tx.note.toLowerCase())) {
+          tx.note = CATEGORY_META[nextCategory].label;
+        }
+
+        saveState();
+        render();
+        if (refreshToast) showUndoToast(tx);
+      }
+
+      /* =========================================================
+         8. FEEDBACK UX: RED SHAKE, HINTS & 3s UNDO TOAST
+      ========================================================= */
+      function triggerCommandError(msg) {
+        els.commandForm.classList.remove('shake-error');
+        void els.commandForm.offsetWidth;
+        els.commandForm.classList.add('shake-error');
+        showHint(msg, false);
+        setTimeout(() => els.commandForm.classList.remove('shake-error'), 420);
+      }
+
+      function showHint(message, isPositiveStyle = false, persist = false) {
+        clearTimeout(hintTimer);
+        els.hintPill.textContent = message;
+        els.hintPill.classList.toggle('listening', isPositiveStyle);
+        els.hintPill.classList.add('visible');
+        if (!persist) {
+          hintTimer = setTimeout(() => {
+            els.hintPill.classList.remove('visible');
+          }, 2600);
+        }
+      }
+
+      function hideHint() {
+        clearTimeout(hintTimer);
+        els.hintPill.classList.remove('visible');
+      }
+
+      function showUndoToast(tx) {
+        clearTimeout(toastTimer);
+        lastAddedTxId = tx.id;
+        const meta = CATEGORY_META[tx.category] || CATEGORY_META.others;
+
+        els.toastSummary.textContent = `${formatPKR(tx.amount)} PKR · ${tx.note}`;
+        els.toastCatSwitch.className = `toast-cat-switch tactile ${meta.pillClass}`;
+        els.toastCatSwitch.textContent = `${meta.label} ↻`;
+        els.undoToast.classList.add('show');
+
+        toastTimer = setTimeout(hideUndoToast, 3000);
+      }
+
+      function hideUndoToast() {
+        clearTimeout(toastTimer);
+        els.undoToast.classList.remove('show');
+        lastAddedTxId = null;
+      }
+
+      /* =========================================================
+         9. SWIPE-TO-DELETE TOUCH HANDLERS
+      ========================================================= */
+      function attachSwipeHandlers() {
+        const wraps = els.activityList.querySelectorAll('.tx-swipe-wrap');
+        wraps.forEach((wrap) => {
+          const row = wrap.querySelector('.tx-row');
+          const id = wrap.dataset.id;
+          let startX = 0;
+          let startY = 0;
+          let currentX = 0;
+          let swiping = false;
+          let activeTouch = false;
+
+          row.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            if (e.target.closest('button')) return;
+            activeTouch = true;
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            currentX = 0;
+            swiping = false;
+            row.style.transition = 'none';
+          }, { passive: true });
+
+          row.addEventListener('touchmove', (e) => {
+            if (!activeTouch) return;
+            const dx = e.touches[0].clientX - startX;
+            const dy = e.touches[0].clientY - startY;
+
+            if (!swiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+              swiping = true;
+            }
+            if (swiping && dx < 0) {
+              currentX = Math.max(-130, dx);
+              row.style.transform = `translateX(${currentX}px)`;
+            }
+          }, { passive: true });
+
+          row.addEventListener('touchend', () => {
+            if (!activeTouch) return;
+            activeTouch = false;
+            row.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+            if (swiping && currentX <= -78) {
+              row.style.transform = 'translateX(-110%)';
+              setTimeout(() => deleteTransaction(id), 180);
+            } else {
+              row.style.transform = 'translateX(0)';
+            }
           });
         });
       }
 
-      document.getElementById('historySummary').textContent = `Archived months: ${state.history.length}`;
-    }
+      /* =========================================================
+         10. WEB SPEECH API (MIC BUTTON: en-PK -> en-US FALLBACK)
+      ========================================================= */
+      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let isListening = false;
+      let speechTranscript = '';
+      let activeLang = 'en-PK';
+      let retryWithFallback = false;
 
-    function escapeHtml(s) {
-      return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    /* Voice Input (Web Speech API) */
-    const micBtn = document.getElementById('micBtn');
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      const rec = new SpeechRecognition();
-      rec.lang = 'en-PK';
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
-
-      micBtn.addEventListener('click', () => {
-        try {
-          micBtn.classList.add('listening');
-          rec.start();
-        } catch {
-          micBtn.classList.remove('listening');
+      function startListening(lang = 'en-PK') {
+        if (!SpeechRecognitionAPI) {
+          showHint('Voice input unsupported here — type instead', false);
+          return;
         }
-      });
 
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById('cmdInput').value = transcript;
-        addTransaction(transcript);
-      };
-      rec.onend = () => micBtn.classList.remove('listening');
-      rec.onerror = () => micBtn.classList.remove('listening');
-    } else {
-      micBtn.addEventListener('click', () => {
-        document.getElementById('cmdInput').focus();
-        showToast('Voice not supported on this browser — type instead.');
-      });
-    }
+        if (isListening && recognition) {
+          recognition.stop();
+          return;
+        }
 
-    document.getElementById('sendBtn').addEventListener('click', () => {
-      addTransaction(document.getElementById('cmdInput').value);
-    });
-    document.getElementById('cmdInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') addTransaction(e.target.value);
-    });
+        activeLang = lang;
+        retryWithFallback = false;
+        speechTranscript = '';
 
-    document.getElementById('quickBorrowBtn').addEventListener('click', () => {
-      const input = document.getElementById('cmdInput');
-      input.value = 'borrowed ';
-      input.focus();
-    });
-
-    /* Settings & Backup */
-    const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('openSettings').addEventListener('click', () => {
-      document.getElementById('inAllowance').value = state.budget.allowance;
-      document.getElementById('inRent').value = state.budget.rent;
-      document.getElementById('inCap').value = state.budget.cap;
-      settingsModal.classList.add('open');
-    });
-    document.getElementById('closeSettings').addEventListener('click', () => settingsModal.classList.remove('open'));
-    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.remove('open'); });
-
-    document.getElementById('saveBudgetBtn').addEventListener('click', () => {
-      state.budget.allowance = Math.max(0, Number(document.getElementById('inAllowance').value) || 60000);
-      state.budget.rent = Math.max(0, Number(document.getElementById('inRent').value) || 32000);
-      state.budget.cap = Math.max(0, Number(document.getElementById('inCap').value) || 15000);
-      saveState();
-      settingsModal.classList.remove('open');
-      render();
-    });
-
-    function downloadFile(filename, content, type) {
-      const blob = new Blob([content], { type });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      downloadFile(`pocket-amoled-${state.monthKey}.json`, JSON.stringify(state, null, 2), 'application/json');
-    });
-
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const rows = [['Date', 'Category', 'Amount (PKR)', 'Note']];
-      for (const tx of state.transactions) {
-        rows.push([tx.ts, tx.category, tx.amount, `"${tx.note.replace(/"/g, '""')}"`]);
-      }
-      downloadFile(`pocket-amoled-${state.monthKey}.csv`, rows.map((r) => r.join(',')).join('\n'), 'text/csv');
-    });
-
-    document.getElementById('importJsonBtn').addEventListener('click', () => {
-      document.getElementById('importFileInput').click();
-    });
-    document.getElementById('importFileInput').addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
         try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed && parsed.budget && Array.isArray(parsed.transactions)) {
-            state = Object.assign({}, DEFAULT_STATE, parsed);
+          recognition = new SpeechRecognitionAPI();
+        } catch {
+          showHint('Voice input unavailable — type instead', false);
+          return;
+        }
+
+        recognition.lang = lang;
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isListening = true;
+          els.micBtn.classList.add('listening');
+          showHint('Listening… say e.g. "chai 150"', true, true);
+        };
+
+        recognition.onresult = (event) => {
+          let combined = '';
+          for (let i = 0; i < event.results.length; i++) {
+            combined += event.results[i][0].transcript;
+          }
+          speechTranscript = combined.trim();
+          els.commandInput.value = speechTranscript;
+          if (speechTranscript) {
+            showHint(`“${speechTranscript}”`, true, true);
+          }
+        };
+
+        recognition.onerror = (event) => {
+          if (event.error === 'language-not-supported' && activeLang === 'en-PK') {
+            retryWithFallback = true;
+            return;
+          }
+
+          isListening = false;
+          els.micBtn.classList.remove('listening');
+
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            showHint('Voice blocked on this browser — type instead', false);
+          } else if (event.error === 'network') {
+            showHint('Voice needs network — type offline instead', false);
+          } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            showHint('Could not hear that — try again', false);
+          } else {
+            hideHint();
+          }
+        };
+
+        recognition.onend = () => {
+          isListening = false;
+          els.micBtn.classList.remove('listening');
+
+          if (retryWithFallback) {
+            retryWithFallback = false;
+            startListening('en-US');
+            return;
+          }
+
+          hideHint();
+          if (speechTranscript) {
+            const added = addTransaction(speechTranscript);
+            if (added) els.commandInput.value = '';
+            speechTranscript = '';
+          }
+        };
+
+        try {
+          recognition.start();
+        } catch {
+          isListening = false;
+          els.micBtn.classList.remove('listening');
+          showHint('Voice unavailable — type instead', false);
+        }
+      }
+
+      /* =========================================================
+         11. 1ST-OF-MONTH AUTO-DETECTION, ARCHIVING & BACKUP TOOLS
+      ========================================================= */
+      function buildArchiveSummary(monthKeyToArchive) {
+        const m = computeBudgetMetrics();
+        const { allowance, hostelRent, rentDeducted, hardSpendCap } = state.settings;
+
+        return {
+          id: 'arch_' + Date.now(),
+          monthKey: monthKeyToArchive,
+          monthLabel: formatMonthKeyLabel(monthKeyToArchive),
+          archivedAt: new Date().toISOString(),
+          allowance,
+          hostelRent: rentDeducted ? hostelRent : 0,
+          hardSpendCap,
+          totalSpent: m.totalSpentThisMonth,
+          needs: m.totals.needs,
+          wants: m.totals.wants,
+          savings: m.totals.savings,
+          others: m.totals.others,
+          borrowed: m.totals.borrowed,
+          bufferFinal: m.liveBuffer,
+          txCount: state.transactions.length
+        };
+      }
+
+      function archiveAndResetMonth(monthKeyToArchive = state.activeMonthKey) {
+        const summary = buildArchiveSummary(monthKeyToArchive);
+
+        if (!Array.isArray(state.history)) state.history = [];
+        state.history.unshift(summary);
+        if (state.history.length > 24) {
+          state.history = state.history.slice(0, 24);
+        }
+
+        state.transactions = [];
+        state.activeMonthKey = getCurrentMonthKey();
+        state.settings.rentDeducted = true;
+        dismissedMonthPromptKey = null;
+
+        saveState();
+        render();
+        closeNewMonthModal();
+        closeSettings();
+        showHint(`Archived ${summary.monthLabel} & reset for the 1st`, true);
+      }
+
+      function checkNewMonthRollover() {
+        const currentKey = getCurrentMonthKey();
+        if (!state.activeMonthKey) {
+          state.activeMonthKey = currentKey;
+          saveState();
+          return;
+        }
+
+        if (state.activeMonthKey === currentKey) return;
+        if (dismissedMonthPromptKey === currentKey) return;
+
+        if (state.transactions.length === 0) {
+          state.activeMonthKey = currentKey;
+          saveState();
+          render();
+          return;
+        }
+
+        openNewMonthModal();
+      }
+
+      function openNewMonthModal() {
+        const m = computeBudgetMetrics();
+        const prevLabel = formatMonthKeyLabel(state.activeMonthKey);
+        const currLabel = formatMonthKeyLabel(getCurrentMonthKey());
+
+        els.newMonthSummaryGrid.innerHTML = `
+          <div class="modal-stat">
+            <span class="modal-stat-label">${escapeHtml(prevLabel)} Spent</span>
+            <span class="modal-stat-val">${formatPKR(m.totalSpentThisMonth)} PKR</span>
+          </div>
+          <div class="modal-stat">
+            <span class="modal-stat-label">Auto-Buffer Kept</span>
+            <span class="modal-stat-val accent-savings-text">${formatPKR(m.liveBuffer)} PKR</span>
+          </div>
+          <div class="modal-stat">
+            <span class="modal-stat-label">Borrowed Leaks</span>
+            <span class="modal-stat-val ${m.totals.borrowed > 0 ? 'accent-leak-text' : 'accent-savings-text'}">${formatPKR(m.totals.borrowed)} PKR</span>
+          </div>
+          <div class="modal-stat">
+            <span class="modal-stat-label">Logged Entries</span>
+            <span class="modal-stat-val">${state.transactions.length}</span>
+          </div>
+        `;
+
+        els.newMonthModalDesc.textContent = `Welcome to ${currLabel}. Archiving saves your ${prevLabel} summary to local history before resetting counters for the 1st.`;
+        els.newMonthModal.classList.add('open');
+        els.newMonthModal.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeNewMonthModal() {
+        els.newMonthModal.classList.remove('open');
+        els.newMonthModal.setAttribute('aria-hidden', 'true');
+      }
+
+      function openSettings() {
+        els.inputAllowance.value = state.settings.allowance;
+        els.inputRent.value = state.settings.hostelRent;
+        els.inputHardCap.value = state.settings.hardSpendCap;
+        updateBufferPreview();
+        renderHistoryList();
+        resetConfirmResetBtn();
+        els.settingsDrawer.classList.add('open');
+        els.settingsDrawer.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeSettings() {
+        els.settingsDrawer.classList.remove('open');
+        els.settingsDrawer.setAttribute('aria-hidden', 'true');
+        resetConfirmResetBtn();
+      }
+
+      function updateBufferPreview() {
+        const a = Number(els.inputAllowance.value) || 0;
+        const r = state.settings.rentDeducted ? (Number(els.inputRent.value) || 0) : 0;
+        const c = Number(els.inputHardCap.value) || 0;
+        const buf = Math.max(0, a - r - c);
+        els.previewBufferVal.textContent = `${formatPKR(buf)} PKR`;
+      }
+
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        // Longer revoke window avoids truncated downloads on iOS Safari sheets
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+
+      function dateStamp() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function exportJSON() {
+        const payload = JSON.stringify(
+          {
+            app: 'PocketAMOLED',
+            version: 3,
+            exportedAt: new Date().toISOString(),
+            ...state
+          },
+          null,
+          2
+        );
+        downloadFile(payload, `pocketamoled-backup-${dateStamp()}.json`, 'application/json');
+        showHint('JSON backup downloaded', true);
+      }
+
+      function exportCSV() {
+        const headers = ['date', 'time', 'type', 'category', 'amount', 'note'];
+        const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+        const rows = state.transactions.map((tx) => {
+          const d = new Date(tx.timestamp);
+          const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+          const meta = CATEGORY_META[tx.category] || CATEGORY_META.others;
+          const typeStr = tx.type || meta.type;
+
+          return [dateStr, timeStr, typeStr, meta.label, tx.amount, tx.note];
+        });
+
+        const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(',')).join('\n');
+        downloadFile(csv, `pocketamoled-transactions-${dateStamp()}.csv`, 'text/csv;charset=utf-8');
+        showHint('CSV exported', true);
+      }
+
+      function handleImportJSON(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.transactions)) {
+              throw new Error('Invalid format');
+            }
+            const defaults = createDefaultState();
+            state = {
+              activeMonthKey: String(parsed.activeMonthKey || defaults.activeMonthKey),
+              settings: {
+                allowance: Number(parsed?.settings?.allowance ?? defaults.settings.allowance),
+                hostelRent: Number(parsed?.settings?.hostelRent ?? defaults.settings.hostelRent),
+                rentDeducted: Boolean(parsed?.settings?.rentDeducted ?? defaults.settings.rentDeducted),
+                hardSpendCap: Number(parsed?.settings?.hardSpendCap ?? defaults.settings.hardSpendCap)
+              },
+              transactions: parsed.transactions
+                .filter((t) => t && Number.isFinite(Number(t.amount)) && Number(t.amount) > 0)
+                .map((t) => {
+                  const cat = CATEGORY_META[t.category] ? t.category : 'others';
+                  return {
+                    id: String(t.id || ('tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7))),
+                    amount: Math.round(Number(t.amount)),
+                    category: cat,
+                    type: t.type || CATEGORY_META[cat].type,
+                    note: String(t.note || CATEGORY_META[cat].label),
+                    raw: String(t.raw || ''),
+                    timestamp: t.timestamp || new Date().toISOString()
+                  };
+                }),
+              history: Array.isArray(parsed.history) ? parsed.history : []
+            };
             saveState();
             render();
-            settingsModal.classList.remove('open');
-            showToast('Backup restored.');
+            closeSettings();
+            showHint(`Restored ${state.transactions.length} entries & ${state.history.length} archived`, true);
+          } catch {
+            showHint('Invalid JSON backup file', false);
           }
-        } catch {
-          showToast('Invalid JSON backup file.');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-
-    function archiveAndReset() {
-      const summary = {
-        monthKey: state.monthKey,
-        count: state.transactions.length,
-        spent: state.transactions.filter((t) => ['needs', 'wants', 'others'].includes(t.category)).reduce((s, t) => s + t.amount, 0),
-        borrowed: state.transactions.filter((t) => t.category === 'borrowed').reduce((s, t) => s + t.amount, 0),
-        saved: state.transactions.filter((t) => t.category === 'savings').reduce((s, t) => s + t.amount, 0)
-      };
-      state.history.unshift(summary);
-      state.transactions = [];
-      state.monthKey = currentMonthKey();
-      saveState();
-      render();
-    }
-
-    document.getElementById('resetMonthBtn').addEventListener('click', () => {
-      if (confirm('Archive this month and reset active transactions?')) {
-        archiveAndReset();
-        settingsModal.classList.remove('open');
+        };
+        reader.readAsText(file);
       }
-    });
 
-    /* Auto-detect 1st of new month */
-    const newMonthModal = document.getElementById('newMonthModal');
-    if (state.monthKey !== currentMonthKey()) {
-      newMonthModal.classList.add('open');
-    }
-    document.getElementById('dismissNewMonth').addEventListener('click', () => {
-      newMonthModal.classList.remove('open');
-    });
-    document.getElementById('confirmNewMonth').addEventListener('click', () => {
-      archiveAndReset();
-      newMonthModal.classList.remove('open');
-    });
+      function resetConfirmResetBtn() {
+        clearTimeout(resetConfirmTimer);
+        isResetConfirming = false;
+        els.resetMonthBtn.classList.remove('confirming');
+        els.resetMonthBtn.textContent = 'Reset Month Now';
+      }
 
-    /* Register Service Worker for offline PWA */
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
+      /* =========================================================
+         12. EVENT LISTENERS
+      ========================================================= */
+      els.themeToggleBtn.addEventListener('click', () => {
+        applyTheme(currentTheme === 'light' ? 'dark' : 'light', true);
+      });
 
-    render();
+      els.themeNightBtn.addEventListener('click', () => applyTheme('dark', true));
+      els.themeLightBtn.addEventListener('click', () => applyTheme('light', true));
+
+      els.commandForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = els.commandInput.value.trim();
+        if (!val) {
+          triggerCommandError('Try: chai 150 or borrowed 5000');
+          return;
+        }
+        if (addTransaction(val)) {
+          els.commandInput.value = '';
+        }
+      });
+
+      els.micBtn.addEventListener('click', () => startListening('en-PK'));
+
+      els.rentToggle.addEventListener('change', () => {
+        state.settings.rentDeducted = els.rentToggle.checked;
+        saveState();
+        render();
+      });
+
+      els.toggleBorrowBtn.addEventListener('click', () => {
+        const isOpen = els.quickBorrowPanel.classList.toggle('open');
+        els.toggleBorrowBtn.textContent = isOpen ? 'Close' : '+ Borrowed';
+        if (isOpen) els.quickBorrowInput.focus();
+      });
+
+      els.quickBorrowPanel.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-quick-borrow]');
+        if (!chip) return;
+        const amt = chip.getAttribute('data-quick-borrow');
+        addTransaction(`borrowed ${amt} home`, 'borrowed');
+        els.quickBorrowPanel.classList.remove('open');
+        els.toggleBorrowBtn.textContent = '+ Borrowed';
+      });
+
+      els.quickBorrowForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = els.quickBorrowInput.value.trim();
+        if (!val) return;
+        if (addTransaction(val, 'borrowed')) {
+          els.quickBorrowInput.value = '';
+          els.quickBorrowPanel.classList.remove('open');
+          els.toggleBorrowBtn.textContent = '+ Borrowed';
+        }
+      });
+
+      els.activityList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (delBtn) {
+          deleteTransaction(delBtn.getAttribute('data-delete-id'));
+          return;
+        }
+        const cycleBtn = e.target.closest('[data-cycle-id]');
+        if (cycleBtn) {
+          cycleTransactionCategory(cycleBtn.getAttribute('data-cycle-id'), false);
+          return;
+        }
+        const sample = e.target.closest('[data-sample]');
+        if (sample) {
+          addTransaction(sample.getAttribute('data-sample'));
+        }
+      });
+
+      els.toastCatSwitch.addEventListener('click', () => {
+        if (lastAddedTxId) cycleTransactionCategory(lastAddedTxId, true);
+      });
+
+      els.toastUndoBtn.addEventListener('click', () => {
+        if (lastAddedTxId) deleteTransaction(lastAddedTxId);
+      });
+
+      els.openSettingsBtn.addEventListener('click', openSettings);
+      els.closeSettingsBtn.addEventListener('click', closeSettings);
+      els.settingsDrawer.addEventListener('click', (e) => {
+        if (e.target === els.settingsDrawer) closeSettings();
+      });
+
+      [els.inputAllowance, els.inputRent, els.inputHardCap].forEach((input) => {
+        input.addEventListener('input', updateBufferPreview);
+      });
+
+      els.budgetForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.settings.allowance = Math.max(0, Number(els.inputAllowance.value) || 0);
+        state.settings.hostelRent = Math.max(0, Number(els.inputRent.value) || 0);
+        state.settings.hardSpendCap = Math.max(0, Number(els.inputHardCap.value) || 0);
+        saveState();
+        render();
+        closeSettings();
+        showHint('Monthly budget updated', true);
+      });
+
+      els.exportJsonBtn.addEventListener('click', exportJSON);
+      els.exportCsvBtn.addEventListener('click', exportCSV);
+      els.importJsonBtn.addEventListener('click', () => els.importFileInput.click());
+      els.importFileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleImportJSON(file);
+        e.target.value = '';
+      });
+
+      els.resetMonthBtn.addEventListener('click', () => {
+        if (!isResetConfirming) {
+          isResetConfirming = true;
+          els.resetMonthBtn.classList.add('confirming');
+          els.resetMonthBtn.textContent = 'Tap Again to Archive & Reset';
+          resetConfirmTimer = setTimeout(resetConfirmResetBtn, 4000);
+          return;
+        }
+        archiveAndResetMonth(state.activeMonthKey);
+      });
+
+      els.confirmArchiveResetBtn.addEventListener('click', () => {
+        archiveAndResetMonth(state.activeMonthKey);
+      });
+
+      els.dismissNewMonthBtn.addEventListener('click', () => {
+        dismissedMonthPromptKey = getCurrentMonthKey();
+        closeNewMonthModal();
+      });
+
+      els.newMonthModal.addEventListener('click', (e) => {
+        if (e.target === els.newMonthModal) {
+          dismissedMonthPromptKey = getCurrentMonthKey();
+          closeNewMonthModal();
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          render();
+          checkNewMonthRollover();
+        }
+      });
+
+      /* =========================================================
+         13. iOS TOUCH ICON & SERVICE WORKER REGISTRATION
+      ========================================================= */
+      function injectAppleTouchIcon() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 180;
+          canvas.height = 180;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, 180, 180);
+
+          ctx.beginPath();
+          ctx.arc(90, 90, 56, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 10;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(90, 90, 56, -Math.PI / 2, Math.PI * 0.95);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 10;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 32px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('₨', 90, 92);
+
+          const link = document.createElement('link');
+          link.rel = 'apple-touch-icon';
+          link.href = canvas.toDataURL('image/png');
+          document.head.appendChild(link);
+        } catch {}
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        });
+      }
+
+      injectAppleTouchIcon();
+      applyTheme(currentTheme, false);
+      render();
+      checkNewMonthRollover();
+    })();
   </script>
 </body>
 </html>
