@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocketamoled-v3';
+const CACHE_NAME = 'pocketamoled-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -51,7 +51,6 @@ self.addEventListener('fetch', (event) => {
         .catch(() => null);
 
       if (cachedResponse) {
-        // Stale-while-revalidate: serve instantly offline, refresh quietly online
         event.waitUntil(networkFetch);
         return cachedResponse;
       }
